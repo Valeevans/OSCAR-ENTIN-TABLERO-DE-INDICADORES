@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero de Indicadores — Oscar Entin Filtración Industrial S.A.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh}
+.topbar{background:#fff;border-bottom:1px solid #e8e8e4;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.logo{font-size:15px;font-weight:600;color:#1a1a1a}
+.logo span{color:#888;font-weight:400}
+.sync-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid #e0e0dc;border-radius:8px;background:#fff;cursor:pointer;font-size:13px;color:#555;transition:all .15s}
+.sync-btn:hover{background:#f5f5f3;border-color:#ccc}
+.sync-status{font-size:12px;color:#888}
+.container{max-width:1200px;margin:0 auto;padding:1.5rem 2rem}
+.tabs{display:flex;gap:4px;margin-bottom:1.5rem;background:#fff;border:1px solid #e8e8e4;border-radius:10px;padding:4px;width:fit-content}
+.tab{padding:7px 18px;font-size:13px;border-radius:7px;cursor:pointer;border:none;background:transparent;color:#777;font-weight:500;transition:all .15s}
+.tab.active{background:#1a1a1a;color:#fff}
+.section{display:none}.section.active{display:block}
+.kpi-summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.sum-card{background:#fff;border:1px solid #e8e8e4;border-radius:10px;padding:1rem 1.25rem;text-align:center}
+.sum-card .label{font-size:12px;color:#888;margin-bottom:6px}
+.sum-card .val{font-size:28px;font-weight:600}
+.sum-card.ok .val{color:#2d8a4e}
+.sum-card.warn .val{color:#c47c00}
+.sum-card.bad .val{color:#c0392b}
+.sum-card.na .val{color:#aaa}
+.period-bar{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.period-bar label{font-size:13px;color:#666}
+.period-bar select{font-size:13px;padding:6px 10px;border:1px solid #e0e0dc;border-radius:8px;background:#fff;color:#1a1a1a}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:1.5rem}
+.kpi-card{background:#fff;border:1px solid #e8e8e4;border-radius:10px;padding:.875rem 1rem}
+.kpi-card .proc{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.kpi-card .name{font-size:12px;color:#666;margin-bottom:8px;line-height:1.3;min-height:28px}
+.kpi-card .val{font-size:22px;font-weight:600;color:#1a1a1a}
+.kpi-card .footer{font-size:11px;margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.pill.ok{background:#e8f5ee;color:#2d8a4e}
+.pill.warn{background:#fff4e0;color:#c47c00}
+.pill.bad{background:#fdecea;color:#c0392b}
+.pill.na{background:#f0f0ec;color:#999}
+.chart-block{background:#fff;border:1px solid #e8e8e4;border-radius:10px;padding:1.25rem;margin-bottom:1rem}
+.chart-block h3{font-size:13px;font-weight:500;color:#666;margin-bottom:.5rem}
+.chart-wrap{position:relative;width:100%}
+.legend-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.legend-row span{display:flex;align-items:center;gap:5px;font-size:11px;color:#666}
+.legend-row b{width:14px;height:3px;display:inline-block;border-radius:2px;flex-shrink:0}
+.sep{font-size:13px;font-weight:500;color:#666;margin:1.25rem 0 .875rem;display:flex;align-items:center;gap:8px}
+.sep::after{content:'';flex:1;height:1px;background:#e8e8e4}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:12px;color:#666;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{font-size:13px;padding:7px 11px;border:1px solid #e0e0dc;border-radius:8px;background:#fff;color:#1a1a1a;font-family:inherit;transition:border .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#999}
+.form-group textarea{resize:vertical;min-height:64px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:.75rem}
+button.primary{background:#1a1a1a;color:#fff;border:none;padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500;font-family:inherit;transition:opacity .15s}
+button.primary:hover{opacity:.85}
+button.secondary{background:#fff;color:#555;border:1px solid #e0e0dc;padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit}
+button.secondary:hover{background:#f5f5f3}
+button.danger{background:#fff;color:#c0392b;border:1px solid #f5c6c2;padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit}
+button.sm{padding:4px 11px;font-size:12px}
+.table-wrap{overflow-x:auto;border:1px solid #e8e8e4;border-radius:10px;margin-bottom:1rem}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:680px}
+th{background:#f9f9f7;padding:9px 12px;text-align:left;font-weight:500;color:#666;border-bottom:1px solid #e8e8e4}
+td{padding:8px 12px;border-bottom:1px solid #f0f0ec;color:#1a1a1a;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.msg{padding:10px 16px;border-radius:8px;font-size:13px;margin-bottom:1rem;display:none}
+.msg.ok{background:#e8f5ee;color:#2d8a4e;border:1px solid #b8dfc8}
+.msg.err{background:#fdecea;color:#c0392b;border:1px solid #f5c6c2}
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:3rem;color:#aaa;font-size:14px}
+@media(max-width:600px){
+  .container{padding:1rem}.kpi-summary-grid{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:1fr}.topbar{padding:0 1rem}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">Oscar Entin <span>· Indicadores SGC-005</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="sync-status" id="sync-status"></span>
+    <button class="sync-btn" onclick="syncAll()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      Sincronizar
+    </button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+    <button class="tab" onclick="showTab('carga')">Carga mensual</button>
+    <button class="tab" onclick="showTab('indicadores')">Indicadores</button>
+    <button class="tab" onclick="showTab('historial')">Historial</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="tab-dashboard">
+    <div class="period-bar">
+      <label>Período:</label>
+      <select id="dash-period" onchange="renderDashboard()"></select>
+    </div>
+    <div class="kpi-summary-grid" id="kpi-sumbox"></div>
+    <div class="kpi-grid" id="kpi-summary"></div>
+    <div id="charts-area"></div>
+  </div>
+
+  <!-- CARGA -->
+  <div class="section" id="tab-carga">
+    <div class="sep">Nuevo registro mensual</div>
+    <div id="msg-carga" class="msg"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr;max-width:480px">
+      <div class="form-group"><label>Año</label>
+        <select id="c-year"><option>2025</option><option selected>2026</option><option>2027</option></select></div>
+      <div class="form-group"><label>Mes</label>
+        <select id="c-month">
+          <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+          <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+          <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+          <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+        </select></div>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Proceso</th><th>Indicador</th><th>Objetivo</th><th>Meta</th><th>Valor real</th><th>Observaciones</th></tr></thead>
+      <tbody id="carga-tbody"></tbody></table>
+    </div>
+    <div class="btn-row" style="margin-top:1rem">
+      <button class="primary" onclick="guardarCarga()">💾 Guardar período</button>
+      <button class="secondary" onclick="limpiarCarga()">Limpiar</button>
+    </div>
+  </div>
+
+  <!-- INDICADORES -->
+  <div class="section" id="tab-indicadores">
+    <div id="msg-ind" class="msg"></div>
+    <div class="sep">Indicadores activos</div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Proceso</th><th>Indicador</th><th>Objetivo</th><th>Meta</th><th>Frecuencia</th><th>Área responsable</th><th></th></tr></thead>
+      <tbody id="ind-tbody"></tbody></table>
+    </div>
+    <div class="sep">Agregar / editar indicador</div>
+    <input type="hidden" id="edit-idx" value="">
+    <div class="form-grid">
+      <div class="form-group"><label>Proceso</label>
+        <select id="f-proceso"><option>PROVEEDORES</option><option>COMPRAS</option><option>VENTAS</option><option>CLIENTES</option><option>RR.HH</option><option>SGC</option><option>OTRO</option></select></div>
+      <div class="form-group"><label>Nombre del indicador</label><input type="text" id="f-nombre" placeholder="Ej: % rechazos"></div>
+      <div class="form-group"><label>Objetivo</label><input type="text" id="f-objetivo" placeholder="Ej: 0"></div>
+      <div class="form-group"><label>Meta (mínimo aceptable)</label><input type="text" id="f-meta" placeholder="Ej: 0.005"></div>
+      <div class="form-group"><label>Frecuencia</label>
+        <select id="f-freq"><option>MENSUAL</option><option>TRIMESTRAL</option><option>SEMESTRAL</option><option>ANUAL</option></select></div>
+      <div class="form-group"><label>Área responsable</label><input type="text" id="f-area"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Forma de cálculo</label><textarea id="f-calculo"></textarea></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Origen de la información</label><input type="text" id="f-origen"></div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" onclick="guardarIndicador()">💾 Guardar indicador</button>
+      <button class="secondary" onclick="cancelarEdicion()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="section" id="tab-historial">
+    <div class="period-bar">
+      <label>Indicador:</label>
+      <select id="hist-filter" onchange="renderHistorial()"><option value="">Todos</option></select>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Período</th><th>Proceso</th><th>Indicador</th><th>Valor</th><th>Meta</th><th>Estado</th><th>Observaciones</th></tr></thead>
+      <tbody id="hist-tbody"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<script>
+const SCRIPT_URL = 'TU_APPS_SCRIPT_URL_AQUI';
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const CP={'PROVEEDORES':'#378ADD','COMPRAS':'#1D9E75','VENTAS':'#BA7517','CLIENTES':'#D4537E','RR.HH':'#7F77DD','SGC':'#888780'};
+
+const IND_DEFAULT=[
+  {proceso:'PROVEEDORES',nombre:'Rechazos',objetivo:'0',meta:'0.005',freq:'MENSUAL',area:'Inspección de recepción / Compras',calculo:'Cantidad total de productos rechazados sobre el total de productos entregados en el mes',origen:'Planilla de registros de inspección'},
+  {proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',objetivo:'0.03',meta:'0.05',freq:'MENSUAL',area:'Inspección de recepción / Compras',calculo:'Aprobaciones condicionales sobre total entregado en el mes',origen:'Planilla de registros de inspección'},
+  {proceso:'PROVEEDORES',nombre:'Entregado fuera de término',objetivo:'0.05',meta:'0.1',freq:'MENSUAL',area:'Inspección de recepción / Compras',calculo:'Cantidad entregada fuera de término sobre total entregado',origen:'Planilla de registros de inspección'},
+  {proceso:'COMPRAS',nombre:'Pendientes de entrega',objetivo:'0.05',meta:'0.1',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos no entregados sobre cantidad total de pedidos internos del mes',origen:'Tabla dinámica TÁCTICA'},
+  {proceso:'COMPRAS',nombre:'% multas sobre facturación',objetivo:'0',meta:'0.003',freq:'MENSUAL',area:'Administración / Asistente de ventas',calculo:'Porcentaje que representa el valor de las multas sobre el valor facturado en el mes',origen:'ND / Ventas del mes'},
+  {proceso:'VENTAS',nombre:'ABC clientes (Fact. 85%)',objetivo:'40',meta:'22',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Cantidad de clientes que generan el 85% de la facturación total neta',origen:'Tablas dinámicas TÁCTICA'},
+  {proceso:'VENTAS',nombre:'Cantidad clientes',objetivo:'110',meta:'70',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Cantidad de clientes que generan el 100% de la facturación total neta',origen:'Tablas dinámicas TÁCTICA'},
+  {proceso:'CLIENTES',nombre:'Tasa de retención',objetivo:'0.85',meta:'0.75',freq:'ANUAL',area:'Gerente Comercial',calculo:'TR = (clientes fin año - clientes nuevos) / clientes inicio año',origen:'Tabla dinámica TÁCTICA'},
+  {proceso:'CLIENTES',nombre:'NPS',objetivo:'0.75',meta:'0.6',freq:'MENSUAL',area:'Gerente Comercial',calculo:'(% promotores - % detractores) / total respuestas',origen:'Formulario Google'},
+  {proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Facturación total neta mensual sobre objetivo facturación',origen:'Informe de ventas'},
+  {proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Facturación total neta vs. objetivo acumulados',origen:'Informe de ventas'},
+  {proceso:'VENTAS',nombre:'Facturación mensual vs PY',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Facturación mensual USD vs. facturación mensual PY USD',origen:'Informe de ventas'},
+  {proceso:'VENTAS',nombre:'MB facturación',objetivo:'0.48',meta:'0.46',freq:'MENSUAL',area:'Gerente Comercial',calculo:'MB = (Facturación TT USD / Costo USD) / Facturación TT',origen:'Tablas dinámicas TÁCTICA'},
+  {proceso:'VENTAS',nombre:'PI vs objetivo mensual',objetivo:'1',meta:'0.85',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos vs. PI objetivo mensual',origen:'Informe de ventas'},
+  {proceso:'VENTAS',nombre:'PI vs objetivo acumulado',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos vs. PI objetivo mensual acumulados',origen:'Informe de ventas'},
+  {proceso:'VENTAS',nombre:'PI vs PY acumulado',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos vs. PI PY acumulados',origen:'Informe de ventas'},
+  {proceso:'VENTAS',nombre:'% nuevos vs ventas totales',objetivo:'0.35',meta:'0.25',freq:'MENSUAL',area:'Asistente de ventas / Gte. Comercial',calculo:'Ventas nuevos vs. venta neta total',origen:'Tablas dinámicas TÁCTICA'},
+  {proceso:'VENTAS',nombre:'Servicios vs ventas totales',objetivo:'0.15',meta:'0.05',freq:'MENSUAL',area:'Asistente de ventas / Gte. Comercial',calculo:'Venta servicios vs. venta neta total',origen:'Tablas dinámicas TÁCTICA'},
+  {proceso:'RR.HH',nombre:'Capacitaciones (realizadas/programadas)',objetivo:'1',meta:'0.6',freq:'MENSUAL',area:'RSGC',calculo:'Capacitaciones realizadas vs. programadas',origen:'Cant. programada / cumplidas'},
+  {proceso:'SGC',nombre:'NC que llegan al cliente',objetivo:'0',meta:'1',freq:'MENSUAL',area:'RSGC — todos los procesos',calculo:'Cantidad de NC que llegaron a los clientes',origen:'Registro de NC'},
+];
+
+const HIST_DEFAULT=[
+  {periodo:'2025-07',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0059,meta:'0.005',obs:''},
+  {periodo:'2025-08',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0,meta:'0.005',obs:''},
+  {periodo:'2025-09',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0004,meta:'0.005',obs:''},
+  {periodo:'2025-10',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0118,meta:'0.005',obs:''},
+  {periodo:'2025-11',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0007,meta:'0.005',obs:''},
+  {periodo:'2025-12',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0245,meta:'0.005',obs:''},
+  {periodo:'2026-01',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0097,meta:'0.005',obs:''},
+  {periodo:'2026-02',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0,meta:'0.005',obs:''},
+  {periodo:'2026-03',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0167,meta:'0.005',obs:''},
+  {periodo:'2026-04',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0102,meta:'0.005',obs:''},
+  {periodo:'2026-05',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0046,meta:'0.005',obs:''},
+  {periodo:'2025-07',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0184,meta:'0.05',obs:''},
+  {periodo:'2025-08',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0081,meta:'0.05',obs:''},
+  {periodo:'2025-09',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0035,meta:'0.05',obs:''},
+  {periodo:'2025-10',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0324,meta:'0.05',obs:''},
+  {periodo:'2025-11',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0117,meta:'0.05',obs:''},
+  {periodo:'2025-12',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0163,meta:'0.05',obs:''},
+  {periodo:'2026-01',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0,meta:'0.05',obs:''},
+  {periodo:'2026-02',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0008,meta:'0.05',obs:''},
+  {periodo:'2026-03',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0024,meta:'0.05',obs:''},
+  {periodo:'2026-04',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0137,meta:'0.05',obs:''},
+  {periodo:'2026-05',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0005,meta:'0.05',obs:''},
+  {periodo:'2025-07',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.638,meta:'0.1',obs:''},
+  {periodo:'2025-08',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.1956,meta:'0.1',obs:''},
+  {periodo:'2025-09',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.3155,meta:'0.1',obs:''},
+  {periodo:'2025-10',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0452,meta:'0.1',obs:''},
+  {periodo:'2025-11',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0237,meta:'0.1',obs:''},
+  {periodo:'2025-12',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.1167,meta:'0.1',obs:''},
+  {periodo:'2026-01',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0153,meta:'0.1',obs:''},
+  {periodo:'2026-02',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0074,meta:'0.1',obs:''},
+  {periodo:'2026-03',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0159,meta:'0.1',obs:''},
+  {periodo:'2026-04',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.1345,meta:'0.1',obs:''},
+  {periodo:'2026-05',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.2789,meta:'0.1',obs:''},
+  {periodo:'2025-07',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.072,meta:'0.1',obs:''},
+  {periodo:'2025-08',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.054,meta:'0.1',obs:''},
+  {periodo:'2025-09',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.018,meta:'0.1',obs:''},
+  {periodo:'2025-10',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.0526,meta:'0.1',obs:''},
+  {periodo:'2025-11',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.123,meta:'0.1',obs:''},
+  {periodo:'2025-12',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.015,meta:'0.1',obs:''},
+  {periodo:'2026-01',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.038,meta:'0.1',obs:''},
+  {periodo:'2026-02',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.0344,meta:'0.1',obs:''},
+  {periodo:'2026-03',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.046,meta:'0.1',obs:''},
+  {periodo:'2026-04',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.09459,meta:'0.1',obs:''},
+  {periodo:'2026-05',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.2,meta:'0.1',obs:''},
+  {periodo:'2025-07',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-08',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-09',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-10',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-11',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-12',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2026-01',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0.0038,meta:'0.003',obs:''},
+  {periodo:'2026-02',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0.00048,meta:'0.003',obs:''},
+  {periodo:'2026-03',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2026-04',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2026-05',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.82,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.13,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.14,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.17,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.74,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.91,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.88,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.62,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.08,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.61,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.08,meta:'0.9',obs:''},
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.82,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.97,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:1.03,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:1.0,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.98,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.97,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.92,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.94,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.91,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.92,meta:'0.9',obs:''},
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.85,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.2,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.47,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.64,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.39,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.56,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.83,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.43,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.49,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.1,meta:'0.9',obs:''},
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'MB facturación',valor:0.45,meta:'0.46',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'MB facturación',valor:0.49,meta:'0.46',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'MB facturación',valor:0.49,meta:'0.46',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'MB facturación',valor:0.47,meta:'0.46',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'MB facturación',valor:0.52,meta:'0.46',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'MB facturación',valor:0.47,meta:'0.46',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'MB facturación',valor:0.52,meta:'0.46',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'MB facturación',valor:0.47,meta:'0.46',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'MB facturación',valor:0.48,meta:'0.46',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'MB facturación',valor:0.52,meta:'0.46',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'MB facturación',valor:0.45,meta:'0.46',obs:''},
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.42,meta:'0.85',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.76,meta:'0.85',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.1,meta:'0.85',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.98,meta:'0.85',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.61,meta:'0.85',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.42,meta:'0.85',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.08,meta:'0.85',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.87,meta:'0.85',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.78,meta:'0.85',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.64,meta:'0.85',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.01,meta:'0.85',obs:''},
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.42,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.09,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.09,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.06,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.97,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.88,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.91,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.9,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.89,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.86,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.88,meta:'0.9',obs:''},
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.31,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.27,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.2,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.25,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.13,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.03,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.08,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.03,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.0,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'CLIENTES',nombre:'Tasa de retención',valor:0.91,meta:'0.75',obs:'Dato anual'},
+  {periodo:'2026-05',proceso:'CLIENTES',nombre:'NPS',valor:0.75,meta:'0.6',obs:''},
+  {periodo:'2026-02',proceso:'SGC',nombre:'NC que llegan al cliente',valor:1,meta:'1',obs:''},
+];
+
+let indicadores=JSON.parse(localStorage.getItem('oe_ind')||'null')||JSON.parse(JSON.stringify(IND_DEFAULT));
+let historial=JSON.parse(localStorage.getItem('oe_hist')||'null')||JSON.parse(JSON.stringify(HIST_DEFAULT));
+let charts={};
+
+function saveLocal(){
+  try{localStorage.setItem('oe_ind',JSON.stringify(indicadores));localStorage.setItem('oe_hist',JSON.stringify(historial));}catch(e){}
+}
+
+function setStatus(msg,ok){
+  const el=document.getElementById('sync-status');
+  el.textContent=msg;el.style.color=ok?'#2d8a4e':'#c0392b';
+  if(ok)setTimeout(()=>el.textContent='',3000);
+}
+
+async function syncAll(){
+  setStatus('Sincronizando…','');
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=getAll');
+    const d=await r.json();
+    if(d.indicadores&&d.indicadores.length){indicadores=d.indicadores;}
+    if(d.historial&&d.historial.length){historial=d.historial;}
+    saveLocal();
+    const activeTab=document.querySelector('.tab.active').textContent.trim().toLowerCase();
+    renderDashboard();
+    setStatus('✓ Sincronizado',true);
+  }catch(e){setStatus('Error al sincronizar','#c0392b');}
+}
+
+async function pushToSheet(action,data){
+  try{
+    await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action,...data})});
+  }catch(e){console.warn('Push error',e);}
+}
+
+function showTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['dashboard','carga','indicadores','historial'][i]===id));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='dashboard')renderDashboard();
+  if(id==='carga')renderCargaForm();
+  if(id==='indicadores')renderIndicadores();
+  if(id==='historial')renderHistorial();
+}
+
+function getPeriodos(){return[...new Set(historial.map(h=>h.periodo))].sort().reverse();}
+
+function getEstado(valor,meta,objetivo){
+  const v=parseFloat(valor),m=parseFloat(meta),o=parseFloat(objetivo);
+  if(isNaN(v))return'na';
+  const metaLower=o<=m||o===0;
+  if(metaLower){if(v<=o)return'ok';if(v<=m)return'warn';return'bad';}
+  if(v>=o)return'ok';if(v>=m)return'warn';return'bad';
+}
+
+function fmtVal(v){
+  if(v===''||v===null||v===undefined)return'—';
+  const n=parseFloat(v);if(isNaN(n))return v;
+  if(Math.abs(n)<0.001&&n!==0)return n.toFixed(4);
+  if(Math.abs(n)<=2&&Math.abs(n)>0&&!Number.isInteger(n))return(n*100).toFixed(1)+'%';
+  if(Number.isInteger(n))return n.toString();
+  return n.toFixed(2);
+}
+
+function renderDashboard(){
+  const periodos=getPeriodos();
+  const sel=document.getElementById('dash-period');
+  const cur=sel.value||'latest';
+  sel.innerHTML='<option value="latest">Último mes ('+periodos[0]+')</option>'+periodos.map(p=>`<option value="${p}">${p}</option>`).join('');
+  sel.value=cur;
+  const chosen=cur==='latest'?periodos[0]:cur;
+  const datos=historial.filter(h=>h.periodo===chosen);
+  const labs={'ok':'Cumple','warn':'En riesgo','bad':'No cumple','na':'Sin dato'};
+  const ok=indicadores.filter(i=>{const d=datos.find(h=>h.nombre===i.nombre&&h.proceso===i.proceso);return d&&getEstado(d.valor,i.meta,i.objetivo)==='ok';}).length;
+  const warn=indicadores.filter(i=>{const d=datos.find(h=>h.nombre===i.nombre&&h.proceso===i.proceso);return d&&getEstado(d.valor,i.meta,i.objetivo)==='warn';}).length;
+  const bad=indicadores.filter(i=>{const d=datos.find(h=>h.nombre===i.nombre&&h.proceso===i.proceso);return d&&getEstado(d.valor,i.meta,i.objetivo)==='bad';}).length;
+  const na=indicadores.length-ok-warn-bad;
+  document.getElementById('kpi-sumbox').innerHTML=`
+    <div class="sum-card ok"><div class="label">Cumplen</div><div class="val">${ok}</div></div>
+    <div class="sum-card warn"><div class="label">En riesgo</div><div class="val">${warn}</div></div>
+    <div class="sum-card bad"><div class="label">No cumplen</div><div class="val">${bad}</div></div>
+    <div class="sum-card na"><div class="label">Sin dato</div><div class="val">${na}</div></div>`;
+  const grid=document.getElementById('kpi-summary');grid.innerHTML='';
+  indicadores.forEach(ind=>{
+    const dato=datos.find(d=>d.nombre===ind.nombre&&d.proceso===ind.proceso);
+    const est=dato?getEstado(dato.valor,ind.meta,ind.objetivo):'na';
+    const card=document.createElement('div');card.className='kpi-card';
+    card.innerHTML=`<div class="proc">${ind.proceso}</div><div class="name">${ind.nombre}</div>
+      <div class="val">${dato?fmtVal(dato.valor):'—'}</div>
+      <div class="footer"><span class="pill ${est}">${labs[est]}</span><span style="font-size:11px;color:#aaa">meta: ${fmtVal(ind.meta)}</span></div>`;
+    grid.appendChild(card);
+  });
+  const area=document.getElementById('charts-area');area.innerHTML='';
+  Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});charts={};
+  const periList=[...getPeriodos()].reverse();
+  [...new Set(indicadores.map(i=>i.proceso))].forEach(proc=>{
+    const inds=indicadores.filter(i=>i.proceso===proc&&i.freq==='MENSUAL');
+    if(!inds.length)return;
+    const cid='ch_'+proc.replace(/\W/g,'_');
+    const h=Math.max(200,inds.length*32+80);
+    const block=document.createElement('div');block.className='chart-block';
+    const legHTML=inds.map((ind,i)=>`<span><b style="background:${CP[proc]||'#888'};display:inline-block;width:14px;height:3px;border-radius:2px"></b>${ind.nombre}</span>`).join('');
+    block.innerHTML=`<h3>${proc}</h3><div class="legend-row">${legHTML}</div>
+      <div class="chart-wrap" style="height:${h}px"><canvas id="${cid}"></canvas></div>`;
+    area.appendChild(block);
+    const datasets=inds.map((ind,i)=>({
+      label:ind.nombre,
+      data:periList.map(per=>{const r=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso===ind.proceso);return r!=null?parseFloat(r.valor):null;}),
+      borderColor:CP[proc]||'#888',backgroundColor:(CP[proc]||'#888')+'22',
+      borderDash:[[0],[4,4],[2,2],[6,3],[1,3]][i%5],
+      pointRadius:4,spanGaps:true,tension:0.3,fill:false,borderWidth:2
+    }));
+    setTimeout(()=>{
+      const ctx=document.getElementById(cid);if(!ctx)return;
+      charts[cid]=new Chart(ctx,{type:'line',data:{labels:periList,datasets},
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtVal(c.raw)}`}}},
+          scales:{x:{ticks:{maxRotation:45,autoSkip:false,font:{size:11}}},y:{ticks:{font:{size:11},callback:v=>fmtVal(v)}}}}});
+    },80);
+  });
+}
+
+function renderCargaForm(){
+  const tbody=document.getElementById('carga-tbody');tbody.innerHTML='';
+  indicadores.forEach((ind,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span style="font-size:10px;color:#aaa;text-transform:uppercase">${ind.proceso}</span></td>
+      <td style="font-weight:500">${ind.nombre}</td><td style="color:#888">${ind.objetivo}</td><td style="color:#888">${ind.meta}</td>
+      <td><input type="number" step="any" id="cv_${i}" style="width:110px;font-size:13px;padding:5px 8px;border:1px solid #e0e0dc;border-radius:7px" placeholder="—"></td>
+      <td><input type="text" id="co_${i}" style="width:160px;font-size:12px;padding:5px 8px;border:1px solid #e0e0dc;border-radius:7px" placeholder="Obs."></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function guardarCarga(){
+  const year=document.getElementById('c-year').value;
+  const month=String(document.getElementById('c-month').value).padStart(2,'0');
+  const periodo=`${year}-${month}`;
+  const rows=[];
+  indicadores.forEach((ind,i)=>{
+    const val=document.getElementById('cv_'+i).value;if(val==='')return;
+    historial=historial.filter(h=>!(h.periodo===periodo&&h.nombre===ind.nombre&&h.proceso===ind.proceso));
+    const row={periodo,proceso:ind.proceso,nombre:ind.nombre,valor:parseFloat(val),meta:ind.meta,obs:document.getElementById('co_'+i).value||''};
+    historial.push(row);rows.push(row);
+  });
+  saveLocal();
+  const msg=document.getElementById('msg-carga');
+  msg.className='msg ok';msg.style.display='block';
+  msg.textContent=`✓ ${rows.length} indicadores guardados para ${MESES[parseInt(month)-1]} ${year}. Sincronizando…`;
+  await pushToSheet('saveHistorial',{rows});
+  msg.textContent=`✓ ${rows.length} indicadores guardados y sincronizados — ${MESES[parseInt(month)-1]} ${year}`;
+  setTimeout(()=>msg.style.display='none',4000);
+}
+
+function limpiarCarga(){document.querySelectorAll('[id^="cv_"],[id^="co_"]').forEach(el=>el.value='');}
+
+function renderIndicadores(){
+  const tbody=document.getElementById('ind-tbody');tbody.innerHTML='';
+  indicadores.forEach((ind,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span style="font-size:10px;background:#f5f5f3;padding:2px 7px;border-radius:5px;color:#666">${ind.proceso}</span></td>
+      <td style="font-weight:500">${ind.nombre}</td><td>${ind.objetivo}</td><td>${ind.meta}</td><td>${ind.freq}</td>
+      <td style="font-size:11px;color:#888">${ind.area}</td>
+      <td style="white-space:nowrap">
+        <button class="secondary sm" onclick="editarIndicador(${i})">✏️</button>
+        <button class="danger sm" onclick="eliminarIndicador(${i})" style="margin-left:4px">🗑</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function editarIndicador(i){
+  const ind=indicadores[i];
+  document.getElementById('edit-idx').value=i;
+  ['proceso','nombre','objetivo','meta','freq','area','calculo','origen'].forEach(f=>{
+    const el=document.getElementById('f-'+f);if(el)el.value=ind[f]||'';
+  });
+  document.getElementById('f-nombre').scrollIntoView({behavior:'smooth'});
+}
+
+async function eliminarIndicador(i){
+  if(!confirm('¿Eliminar este indicador? Se eliminará también su historial.'))return;
+  const ind=indicadores[i];
+  historial=historial.filter(h=>!(h.nombre===ind.nombre&&h.proceso===ind.proceso));
+  indicadores.splice(i,1);
+  saveLocal();
+  await pushToSheet('deleteIndicador',{nombre:ind.nombre,proceso:ind.proceso});
+  renderIndicadores();showMsg('ind','Indicador eliminado.','ok');
+}
+
+async function guardarIndicador(){
+  const idx=document.getElementById('edit-idx').value;
+  const obj={
+    proceso:document.getElementById('f-proceso').value,
+    nombre:document.getElementById('f-nombre').value.trim(),
+    objetivo:document.getElementById('f-objetivo').value.trim(),
+    meta:document.getElementById('f-meta').value.trim(),
+    freq:document.getElementById('f-freq').value,
+    area:document.getElementById('f-area').value.trim(),
+    calculo:document.getElementById('f-calculo').value.trim(),
+    origen:document.getElementById('f-origen').value.trim(),
+  };
+  if(!obj.nombre){showMsg('ind','El nombre es obligatorio.','err');return;}
+  if(idx!=='')indicadores[parseInt(idx)]=obj;else indicadores.push(obj);
+  saveLocal();
+  await pushToSheet('saveIndicador',{indicador:obj,idx:idx!==''?parseInt(idx):-1});
+  cancelarEdicion();renderIndicadores();showMsg('ind',idx!==''?'Indicador actualizado.':'Indicador agregado.','ok');
+}
+
+function cancelarEdicion(){
+  document.getElementById('edit-idx').value='';
+  ['f-proceso','f-nombre','f-objetivo','f-meta','f-freq','f-area','f-calculo','f-origen'].forEach(id=>{
+    const el=document.getElementById(id);if(el.tagName==='SELECT')el.selectedIndex=0;else el.value='';
+  });
+}
+
+function showMsg(scope,text,type){
+  const el=document.getElementById('msg-'+scope);
+  el.textContent=(type==='ok'?'✓ ':'⚠ ')+text;el.className='msg '+type;el.style.display='block';
+  setTimeout(()=>el.style.display='none',3000);
+}
+
+function renderHistorial(){
+  const filter=document.getElementById('hist-filter');
+  const names=[...new Set(historial.map(h=>h.nombre))].sort();
+  const val=filter.value;
+  filter.innerHTML='<option value="">Todos</option>'+names.map(n=>`<option${n===val?' selected':''}>${n}</option>`).join('');
+  const datos=historial.filter(h=>!val||h.nombre===val).sort((a,b)=>b.periodo.localeCompare(a.periodo));
+  const labs={'ok':'Cumple','warn':'En riesgo','bad':'No cumple','na':'Sin dato'};
+  const tbody=document.getElementById('hist-tbody');tbody.innerHTML='';
+  datos.forEach(h=>{
+    const ind=indicadores.find(i=>i.nombre===h.nombre&&i.proceso===h.proceso)||{};
+    const est=getEstado(h.valor,h.meta||ind.meta,ind.objetivo);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:500">${h.periodo}</td>
+      <td><span style="font-size:10px;background:#f5f5f3;padding:2px 7px;border-radius:5px;color:#666">${h.proceso}</span></td>
+      <td>${h.nombre}</td><td>${fmtVal(h.valor)}</td>
+      <td style="color:#aaa">${fmtVal(h.meta||ind.meta||'')}</td>
+      <td><span class="pill ${est}">${labs[est]}</span></td>
+      <td style="font-size:11px;color:#aaa">${h.obs||''}</td>`;
+    tbody.appendChild(tr);
+  });
+  if(!datos.length)tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#aaa;padding:2rem">Sin registros</td></tr>';
+}
+
+renderDashboard();
+</script>
+</body>
+</html>
