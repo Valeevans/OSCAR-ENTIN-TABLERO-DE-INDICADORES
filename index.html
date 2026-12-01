@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero de Indicadores — Oscar Entin Filtración Industrial S.A.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#2E7D5E;--green-light:#4CAF82;--green-pale:#E8F5EE;
+  --gray-dark:#3D3D3D;--gray-mid:#8A8A8A;--gray-light:#E8E8E4;
+  --bg:#F7F8F6;--white:#fff;
+  --ok:#2E7D5E;--ok-bg:#E8F5EE;
+  --warn:#C47C00;--warn-bg:#FFF4E0;
+  --bad:#C0392B;--bad-bg:#FDECEA;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--gray-dark);min-height:100vh}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999}
+.login-box{background:var(--white);border:1px solid var(--gray-light);border-radius:16px;padding:2.5rem 2rem;width:340px;text-align:center}
+.login-logo{width:48px;height:48px;background:var(--green);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;color:#fff;font-size:22px}
+.login-box h2{font-size:17px;font-weight:600;color:var(--gray-dark);margin-bottom:4px}
+.login-box p{font-size:13px;color:var(--gray-mid);margin-bottom:1.5rem}
+.login-box input{width:100%;padding:10px 14px;border:1px solid var(--gray-light);border-radius:10px;font-size:14px;font-family:inherit;margin-bottom:10px;text-align:center;letter-spacing:2px}
+.login-box input:focus{outline:none;border-color:var(--green)}
+.login-box button{width:100%;padding:10px;background:var(--green);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit}
+.login-box button:hover{background:#256b4f}
+.login-err{font-size:12px;color:var(--bad);margin-top:6px;display:none}
+
+/* TOPBAR */
+.topbar{background:var(--white);border-bottom:1px solid var(--gray-light);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-dot{width:28px;height:28px;background:var(--green);border-radius:8px}
+.logo-text{font-size:15px;font-weight:600;color:var(--gray-dark)}
+.logo-text span{color:var(--gray-mid);font-weight:400}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.sync-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--gray-light);border-radius:8px;background:var(--white);cursor:pointer;font-size:13px;color:var(--gray-mid);transition:all .15s;font-family:inherit}
+.sync-btn:hover{border-color:var(--green);color:var(--green)}
+.sync-status{font-size:12px;color:var(--gray-mid)}
+
+/* LAYOUT */
+.container{max-width:1200px;margin:0 auto;padding:1.5rem 2rem}
+.tabs{display:flex;gap:3px;margin-bottom:1.5rem;background:var(--white);border:1px solid var(--gray-light);border-radius:10px;padding:4px;width:fit-content}
+.tab{padding:7px 18px;font-size:13px;border-radius:7px;cursor:pointer;border:none;background:transparent;color:var(--gray-mid);font-weight:500;transition:all .15s;font-family:inherit}
+.tab.active{background:var(--green);color:#fff}
+.section{display:none}.section.active{display:block}
+
+/* SUMMARY CARDS */
+.sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.sum-card{background:var(--white);border:1px solid var(--gray-light);border-radius:12px;padding:1rem 1.25rem;text-align:center;border-top:3px solid var(--gray-light)}
+.sum-card.ok{border-top-color:var(--ok)}
+.sum-card.warn{border-top-color:var(--warn)}
+.sum-card.bad{border-top-color:var(--bad)}
+.sum-card .label{font-size:12px;color:var(--gray-mid);margin-bottom:6px}
+.sum-card .val{font-size:30px;font-weight:600}
+.sum-card.ok .val{color:var(--ok)}
+.sum-card.warn .val{color:var(--warn)}
+.sum-card.bad .val{color:var(--bad)}
+.sum-card.na .val{color:#bbb}
+
+/* KPI CARDS */
+.period-bar{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.period-bar label{font-size:13px;color:var(--gray-mid)}
+.period-bar select{font-size:13px;padding:6px 10px;border:1px solid var(--gray-light);border-radius:8px;background:var(--white);color:var(--gray-dark);font-family:inherit}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:1.5rem}
+.kpi-card{background:var(--white);border:1px solid var(--gray-light);border-radius:12px;padding:.875rem 1rem;transition:box-shadow .15s}
+.kpi-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.07)}
+.kpi-card .proc{font-size:10px;color:var(--gray-mid);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.kpi-card .name{font-size:12px;color:var(--gray-mid);margin-bottom:8px;line-height:1.3;min-height:28px}
+.kpi-card .val{font-size:22px;font-weight:600;color:var(--gray-dark)}
+.kpi-card .footer{font-size:11px;margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.na{background:#f0f0ec;color:#999}
+
+/* CHARTS */
+.charts-section-title{font-size:11px;font-weight:600;color:var(--gray-mid);text-transform:uppercase;letter-spacing:.08em;margin:1.5rem 0 .75rem}
+.charts-row{display:grid;gap:12px;margin-bottom:12px}
+.charts-row.col-2{grid-template-columns:1fr 1fr}
+.charts-row.col-3{grid-template-columns:1fr 1fr 1fr}
+.charts-row.col-1{grid-template-columns:1fr}
+.chart-block{background:var(--white);border:1px solid var(--gray-light);border-radius:12px;padding:1.25rem}
+.chart-block h3{font-size:13px;font-weight:500;color:var(--gray-mid);margin-bottom:.75rem;display:flex;align-items:center;gap:6px}
+.chart-block h3 .proc-badge{font-size:10px;background:var(--green-pale);color:var(--green);padding:2px 7px;border-radius:5px;font-weight:600;text-transform:uppercase}
+.chart-wrap{position:relative;width:100%}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.legend-row span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gray-mid)}
+.legend-row b{width:12px;height:3px;display:inline-block;border-radius:2px;flex-shrink:0}
+.donut-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.donut-center .dc-val{font-size:20px;font-weight:600;color:var(--gray-dark)}
+.donut-center .dc-label{font-size:10px;color:var(--gray-mid)}
+
+/* FORMS */
+.sep{font-size:13px;font-weight:500;color:var(--gray-mid);margin:1.25rem 0 .875rem;display:flex;align-items:center;gap:8px}
+.sep::after{content:'';flex:1;height:1px;background:var(--gray-light)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:12px;color:var(--gray-mid);font-weight:500}
+.form-group input,.form-group select,.form-group textarea{font-size:13px;padding:7px 11px;border:1px solid var(--gray-light);border-radius:8px;background:var(--white);color:var(--gray-dark);font-family:inherit;transition:border .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--green)}
+.form-group textarea{resize:vertical;min-height:64px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:.75rem}
+button.primary{background:var(--green);color:#fff;border:none;padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500;font-family:inherit;transition:opacity .15s}
+button.primary:hover{opacity:.88}
+button.secondary{background:var(--white);color:var(--gray-mid);border:1px solid var(--gray-light);padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit}
+button.secondary:hover{border-color:var(--green);color:var(--green)}
+button.danger{background:var(--white);color:var(--bad);border:1px solid #f5c6c2;padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit}
+button.sm{padding:4px 11px;font-size:12px}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border:1px solid var(--gray-light);border-radius:12px;margin-bottom:1rem}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:680px}
+th{background:#F9F9F7;padding:9px 12px;text-align:left;font-weight:500;color:var(--gray-mid);border-bottom:1px solid var(--gray-light)}
+td{padding:8px 12px;border-bottom:1px solid #F4F4F0;color:var(--gray-dark);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FAFAF8}
+tr:hover td[style*="sticky"]{background:#F5F5F3}
+
+/* MSG */
+.msg{padding:10px 16px;border-radius:8px;font-size:13px;margin-bottom:1rem;display:none}
+.msg.ok{background:var(--ok-bg);color:var(--ok);border:1px solid #b8dfc8}
+.msg.err{background:var(--bad-bg);color:var(--bad);border:1px solid #f5c6c2}
+
+/* ── RIESGOS Y OPORTUNIDADES ── */
+.ro-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:1.25rem}
+.ro-btn{padding:6px 14px;font-size:12.5px;border-radius:20px;border:1px solid var(--gray-light);background:var(--white);color:var(--gray-mid);cursor:pointer;font-family:inherit;font-weight:500}
+.ro-btn.active{background:var(--green-pale);border-color:var(--green);color:var(--green)}
+.ro-view{display:none}.ro-view.active{display:block}
+.ro-tbl td{vertical-align:top;font-size:12px}
+.ro-tbl .t1{font-weight:500;color:var(--gray-dark)}
+.ro-tbl .t2{font-size:11px;color:var(--gray-mid);margin-top:2px;line-height:1.35}
+.niv{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}
+.niv.Bajo{background:#92D050;color:#1d3d09}.niv.Moderado{background:#FFE45C;color:#5a4a00}
+.niv.Alto{background:#FFB547;color:#5a3300}.niv.Extremo{background:#E53935;color:#fff}
+.niv.OBaja{background:#E8E8E4;color:#555}.niv.OMedia{background:#CFE8F7;color:#1f5577}.niv.OAlta{background:#2E7D5E;color:#fff}
+.ro-heat{display:grid;gap:3px;font-size:11px}
+.ro-heat .c{border-radius:6px;min-height:46px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:3px;padding:3px}
+.ro-heat .c b{background:rgba(255,255,255,.85);color:#222;border-radius:4px;padding:1px 5px;font-size:10.5px;cursor:pointer}
+.ro-heat .h{display:flex;align-items:center;justify-content:center;color:var(--gray-mid);font-size:10.5px;text-align:center}
+.ro-seg{margin-left:auto;display:inline-flex;border:1px solid var(--gray-light);border-radius:7px;overflow:hidden}
+.ro-seg button{border:none;background:#fff;font-size:11px;padding:3px 10px;cursor:pointer;font-family:inherit;color:var(--gray-mid)}
+.ro-seg button.on{background:var(--green);color:#fff}
+.ro-alert{background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--warn);border-radius:8px;padding:9px 14px;font-size:12.5px;margin-bottom:6px}
+.ro-alert.bad{border-left-color:var(--bad)}.ro-alert.ok{border-left-color:var(--ok)}
+.ro-alert a{color:var(--green);cursor:pointer;text-decoration:underline}
+.bar{height:6px;background:#EEE;border-radius:3px;overflow:hidden;width:80px;display:inline-block;vertical-align:middle;margin-right:6px}
+.bar i{display:block;height:100%;background:var(--green)}
+.ro-ov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-start;justify-content:center;z-index:500;padding:3vh 12px;overflow-y:auto}
+.ro-ov.open{display:flex}
+.ro-modal{background:#fff;border-radius:14px;width:100%;max-width:720px;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.ro-modal.wide{max-width:920px}
+.ro-mh{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--gray-light);font-size:14px}
+.ro-x{border:none;background:none;font-size:22px;cursor:pointer;color:var(--gray-mid)}
+.ro-mb{padding:16px 20px}
+.ro-mf{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--gray-light);position:sticky;bottom:0;background:#fff;border-radius:0 0 14px 14px}
+.ro-sub{font-size:11px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.05em;margin:.9rem 0 .6rem}
+.ro-hint{font-size:12px;color:var(--gray-mid);line-height:1.5}
+.ro-seg-row{display:flex;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid #F1F1ED}
+.ro-seg-row .d{width:80px;color:var(--gray-mid)}
+@media print{
+  .topbar,.tabs,.ro-nav,.ro-mf,button{display:none!important}
+  body{background:#fff}.container{max-width:none;padding:0}
+}
+
+@media(max-width:700px){
+  .sum-grid{grid-template-columns:repeat(2,1fr)}
+  .charts-row.col-2,.charts-row.col-3{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .container{padding:1rem}
+  .topbar{padding:0 1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">⚙</div>
+    <h2>Oscar Entin Filtración Industrial</h2>
+    <p>Tablero de indicadores SGC-005</p>
+    <input type="password" id="login-input" placeholder="Clave de acceso" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">Ingresar</button>
+    <div class="login-err" id="login-err">Clave incorrecta</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <div class="logo-text">Oscar Entin <span>· Indicadores SGC-005</span></div>
+  </div>
+  <div class="topbar-right">
+    <span class="sync-status" id="sync-status"></span>
+    <button class="sync-btn" onclick="syncAll()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      Sincronizar
+    </button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+    <button class="tab" onclick="showTab('carga')">Carga mensual</button>
+    <button class="tab" onclick="showTab('indicadores')">Indicadores</button>
+    <button class="tab" onclick="showTab('historial')">Historial</button>
+    <button class="tab" onclick="showTab('riesgos')">Riesgos y oportunidades</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="tab-dashboard">
+    <div class="period-bar">
+      <label>Período:</label>
+      <select id="dash-period" onchange="renderDashboard()"></select>
+    </div>
+    <div class="sum-grid" id="kpi-sumbox"></div>
+    <div class="kpi-grid" id="kpi-summary"></div>
+    <div id="charts-area"></div>
+  </div>
+
+  <!-- CARGA -->
+  <div class="section" id="tab-carga">
+    <div class="sep">Nuevo registro mensual</div>
+    <div id="msg-carga" class="msg"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr;max-width:480px">
+      <div class="form-group"><label>Año</label>
+        <select id="c-year"><option>2025</option><option selected>2026</option><option>2027</option></select></div>
+      <div class="form-group"><label>Mes</label>
+        <select id="c-month">
+          <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+          <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+          <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+          <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+        </select></div>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Proceso</th><th>Indicador</th><th>Objetivo</th><th>Meta</th><th>Valor real</th><th>Observaciones</th></tr></thead>
+      <tbody id="carga-tbody"></tbody></table>
+    </div>
+    <div class="btn-row" style="margin-top:1rem">
+      <button class="primary" onclick="guardarCarga()">💾 Guardar período</button>
+      <button class="secondary" onclick="limpiarCarga()">Limpiar</button>
+    </div>
+  </div>
+
+  <!-- INDICADORES -->
+  <div class="section" id="tab-indicadores">
+    <div id="msg-ind" class="msg"></div>
+    <div class="sep">Indicadores activos</div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Proceso</th><th>Indicador</th><th>Objetivo</th><th>Meta</th><th>Frecuencia</th><th>Área responsable</th><th></th></tr></thead>
+      <tbody id="ind-tbody"></tbody></table>
+    </div>
+    <div class="sep">Agregar / editar indicador</div>
+    <input type="hidden" id="edit-idx" value="">
+    <div class="form-grid">
+      <div class="form-group"><label>Proceso</label>
+        <select id="f-proceso"><option>PROVEEDORES</option><option>COMPRAS</option><option>VENTAS</option><option>CLIENTES</option><option>RR.HH</option><option>SGC</option><option>OTRO</option></select></div>
+      <div class="form-group"><label>Nombre del indicador</label><input type="text" id="f-nombre"></div>
+      <div class="form-group"><label>Objetivo</label><input type="text" id="f-objetivo"></div>
+      <div class="form-group"><label>Meta (mínimo aceptable)</label><input type="text" id="f-meta"></div>
+      <div class="form-group"><label>Frecuencia</label>
+        <select id="f-freq"><option>MENSUAL</option><option>TRIMESTRAL</option><option>SEMESTRAL</option><option>ANUAL</option></select></div>
+      <div class="form-group"><label>Área responsable</label><input type="text" id="f-area"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Forma de cálculo</label><textarea id="f-calculo"></textarea></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Origen de la información</label><input type="text" id="f-origen"></div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" onclick="guardarIndicador()">💾 Guardar indicador</button>
+      <button class="secondary" onclick="cancelarEdicion()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="section" id="tab-historial">
+    <div class="period-bar">
+      <label>Ejercicio:</label>
+      <select id="hist-year" onchange="renderHistorial()"></select>
+      <label style="margin-left:12px">Proceso:</label>
+      <select id="hist-proc" onchange="renderHistorial()"><option value="">Todos</option></select>
+    </div>
+    <div id="hist-matrix"></div>
+  </div>
+
+  <!-- RIESGOS Y OPORTUNIDADES (ISO 9001 versión vigente · 6.1) -->
+  <div class="section" id="tab-riesgos">
+    <div class="ro-nav">
+      <button class="ro-btn active" data-ro="resumen" onclick="roVista('resumen')">Resumen</button>
+      <button class="ro-btn" data-ro="riesgos" onclick="roVista('riesgos')">Riesgos · 6.1.2</button>
+      <button class="ro-btn" data-ro="oport" onclick="roVista('oport')">Oportunidades · 6.1.3</button>
+      <button class="ro-btn" data-ro="plan" onclick="roVista('plan')">Plan de acción y seguimiento</button>
+      <button class="ro-btn" data-ro="eficacia" onclick="roVista('eficacia')">Eficacia de las acciones</button>
+      <span style="flex:1"></span>
+      <button class="secondary sm" onclick="roImprimir()">🖨 Imprimir / PDF</button>
+    </div>
+    <div id="msg-ro" class="msg"></div>
+
+    <!-- Resumen -->
+    <div class="ro-view active" id="ro-resumen">
+      <div class="sum-grid" id="ro-cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
+      <div class="charts-row col-2">
+        <div class="chart-block"><h3>Mapa de calor de riesgos
+          <span class="ro-seg"><button id="hm-ini" class="on" onclick="roHeat('ini')">Inicial</button><button id="hm-res" onclick="roHeat('res')">Residual</button></span></h3>
+          <div id="ro-heat"></div></div>
+        <div class="chart-block"><h3>Matriz de oportunidades (viabilidad × factibilidad)</h3><div id="ro-heat-o"></div>
+          <h3 style="margin-top:1rem">Acciones por estado</h3><div class="chart-wrap" style="height:170px"><canvas id="ro-ch-estado"></canvas></div></div>
+      </div>
+      <div class="charts-section-title">Alertas del sistema</div>
+      <div id="ro-alertas"></div>
+    </div>
+
+    <!-- Riesgos -->
+    <div class="ro-view" id="ro-riesgos">
+      <div class="period-bar">
+        <label>Proceso:</label><select id="rf-proc" onchange="renderRiesgos()"><option value="">Todos</option></select>
+        <label>Nivel residual:</label><select id="rf-niv" onchange="renderRiesgos()"><option value="">Todos</option><option>Riesgo Bajo</option><option>Riesgo Moderado</option><option>Riesgo Alto</option><option>Riesgo Extremo</option></select>
+        <span style="flex:1"></span><button class="primary" onclick="roEditar('R')">+ Nuevo riesgo</button>
+      </div>
+      <div class="table-wrap"><table class="ro-tbl"><thead><tr><th>N°</th><th>Proceso</th><th>Riesgo / causa / efecto</th><th>Origen (4.1 / 4.2)</th><th>P×I inicial</th><th>Tratamiento</th><th>Plan de acción</th><th>P×I residual</th><th>Eficacia</th><th></th></tr></thead><tbody id="ro-tb-r"></tbody></table></div>
+    </div>
+
+    <!-- Oportunidades -->
+    <div class="ro-view" id="ro-oport">
+      <div class="period-bar"><span style="flex:1"></span><button class="primary" onclick="roEditar('O')">+ Nueva oportunidad</button></div>
+      <div class="table-wrap"><table class="ro-tbl"><thead><tr><th>N°</th><th>Proceso</th><th>Oportunidad / efecto</th><th>Origen (4.1 / 4.2)</th><th>V×F</th><th>Beneficio esperado</th><th>Plan de acción</th><th>Eficacia</th><th></th></tr></thead><tbody id="ro-tb-o"></tbody></table></div>
+    </div>
+
+    <!-- Plan de acción -->
+    <div class="ro-view" id="ro-plan">
+      <div class="period-bar">
+        <label>Origen:</label><select id="af-ref" onchange="renderPlan()"><option value="">Todos</option></select>
+        <label>Estado:</label><select id="af-est" onchange="renderPlan()"><option value="">Todos</option><option>Pendiente</option><option>En proceso</option><option>Vencida</option><option>Terminada</option></select>
+        <label>Responsable:</label><select id="af-resp" onchange="renderPlan()"><option value="">Todos</option></select>
+        <span style="flex:1"></span><button class="primary" onclick="roAccion()">+ Nueva acción</button>
+      </div>
+      <div class="table-wrap"><table class="ro-tbl"><thead><tr><th>Acción</th><th>Origen</th><th>Descripción</th><th>Proceso donde se integra</th><th>Responsable</th><th>Fecha límite</th><th>Avance</th><th>Estado</th><th>Eficacia</th><th></th></tr></thead><tbody id="ro-tb-a"></tbody></table></div>
+    </div>
+
+    <!-- Eficacia -->
+    <div class="ro-view" id="ro-eficacia">
+      <div class="sum-grid" id="ro-ef-cards"></div>
+      <div class="charts-row col-2">
+        <div class="chart-block"><h3>Eficacia por proceso</h3><div class="chart-wrap" style="height:240px"><canvas id="ro-ch-proc"></canvas></div></div>
+        <div class="chart-block"><h3>Nivel de riesgo inicial vs. residual</h3><div class="chart-wrap" style="height:240px"><canvas id="ro-ch-niv"></canvas></div></div>
+      </div>
+      <div class="sep">Evaluaciones de eficacia pendientes o vencidas</div>
+      <div class="table-wrap"><table class="ro-tbl"><thead><tr><th>Acción</th><th>Origen</th><th>Descripción</th><th>Criterio de eficacia</th><th>Indicador asociado</th><th>Fecha prevista</th><th>Estado</th><th></th></tr></thead><tbody id="ro-tb-ef"></tbody></table></div>
+      <div class="sep">Acciones evaluadas</div>
+      <div class="table-wrap"><table class="ro-tbl"><thead><tr><th>Acción</th><th>Origen</th><th>Descripción</th><th>Resultado</th><th>Evidencia</th><th>P×I post acción</th><th>Evaluó / fecha</th><th></th></tr></thead><tbody id="ro-tb-ev"></tbody></table></div>
+    </div>
+  </div>
+
+<!-- MODAL RIESGO / OPORTUNIDAD -->
+<div class="ro-ov" id="ro-m-ro"><div class="ro-modal">
+  <div class="ro-mh"><b id="ro-m-ro-t">Riesgo</b><button class="ro-x" onclick="roCerrar('ro-m-ro')">×</button></div>
+  <div class="ro-mb" id="ro-m-ro-b"></div>
+  <div class="ro-mf"><button class="danger" id="ro-m-ro-del" onclick="roBorrarRO()">Eliminar</button><span style="flex:1"></span><button class="secondary" onclick="roCerrar('ro-m-ro')">Cancelar</button><button class="primary" onclick="roGuardarRO()">Guardar</button></div>
+</div></div>
+
+<!-- MODAL ACCIÓN -->
+<div class="ro-ov" id="ro-m-a"><div class="ro-modal wide">
+  <div class="ro-mh"><b id="ro-m-a-t">Acción</b><button class="ro-x" onclick="roCerrar('ro-m-a')">×</button></div>
+  <div class="ro-mb">
+    <input type="hidden" id="a-id">
+    <div class="ro-sub">1 · Planificación de la acción (6.1.1 · cómo integrarla en los procesos)</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Origen (riesgo u oportunidad)</label><select id="a-ref"></select></div>
+      <div class="form-group"><label>Proceso donde se integra la acción</label><input id="a-proc" list="ro-l-proc"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Descripción de la acción</label><textarea id="a-desc"></textarea></div>
+      <div class="form-group"><label>Responsable</label><input id="a-resp" list="ro-l-resp"></div>
+      <div class="form-group"><label>Recursos necesarios</label><input id="a-rec"></div>
+      <div class="form-group"><label>Fecha de inicio</label><input type="date" id="a-ini"></div>
+      <div class="form-group"><label>Fecha límite <span id="a-plazo" style="color:#C47C00"></span></label><input type="date" id="a-lim"></div>
+    </div>
+    <div class="ro-sub">2 · Cómo se va a evaluar la eficacia (6.1.1 · 9.1.3)</div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1"><label>Criterio de eficacia (qué resultado demuestra que la acción funcionó)</label><textarea id="a-crit" placeholder="Ej.: rechazos de proveedores ≤ 0,5 % durante 3 meses seguidos / reducir el riesgo a nivel Moderado"></textarea></div>
+      <div class="form-group"><label>Indicador asociado del tablero (opcional)</label><select id="a-ind"></select></div>
+      <div class="form-group"><label>Fecha prevista de evaluación de eficacia</label><input type="date" id="a-fev"></div>
+    </div>
+    <div class="ro-sub">3 · Seguimiento</div>
+    <div id="a-seg"></div>
+    <div class="form-grid" style="grid-template-columns:140px 110px 1fr 160px auto;align-items:end">
+      <div class="form-group"><label>Fecha</label><input type="date" id="s-fecha"></div>
+      <div class="form-group"><label>Avance %</label><input type="number" id="s-av" min="0" max="100" step="5"></div>
+      <div class="form-group"><label>Comentario / evidencia del avance</label><input id="s-com"></div>
+      <div class="form-group"><label>Registró</label><input id="s-quien"></div>
+      <button class="secondary" onclick="roAddSeg()">+ Registrar</button>
+    </div>
+    <div class="ro-sub">4 · Evaluación de eficacia</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Resultado</label><select id="a-ef"><option value="">Pendiente</option><option>Eficaz</option><option>No eficaz</option></select></div>
+      <div class="form-group"><label>Fecha de evaluación</label><input type="date" id="a-fef"></div>
+      <div class="form-group" id="a-post-w"><label>Reevaluación del riesgo después de la acción (P × I)</label>
+        <div style="display:flex;gap:6px;align-items:center"><select id="a-pp" onchange="roPost()"></select> × <select id="a-ip" onchange="roPost()"></select> <span id="a-post"></span></div></div>
+      <div class="form-group"><label>Evaluó</label><input id="a-evaluo"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Evidencia / conclusión</label><textarea id="a-evid"></textarea></div>
+    </div>
+    <div class="ro-hint" id="a-sug"></div>
+  </div>
+  <div class="ro-mf"><button class="danger" id="a-del" onclick="roBorrarAccion()">Eliminar</button><span style="flex:1"></span><button class="secondary" onclick="roCerrar('ro-m-a')">Cancelar</button><button class="primary" onclick="roGuardarAccion()">Guardar</button></div>
+</div></div>
+<datalist id="ro-l-proc"></datalist><datalist id="ro-l-resp"></datalist>
+</div>
+</div>
+
+<script>
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxdlYCp8jZYvucnUlxVA42nUJ7KppX-3IbaXNYEvfXyGzJ1kyRmUJ6KTAxFmsVpOnuVDA/exec';
+const CLAVE='Entin2026';
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+// Paleta verde/gris por proceso
+const CP={
+  'PROVEEDORES':'#2E7D5E','COMPRAS':'#4CAF82','VENTAS':'#3D6B8A',
+  'CLIENTES':'#7F77DD','RR.HH':'#4CAF82','SGC':'#8A8A8A',
+  'FABRICACION':'#C47C00','INGENIERIA':'#5D8A8A'
+};
+
+const IND_DEFAULT=[
+  {proceso:'PROVEEDORES',nombre:'Rechazos',objetivo:'0',meta:'0.005',freq:'MENSUAL',area:'Inspección de recepción / Compras',calculo:'Cantidad total de productos rechazados sobre el total de productos entregados en el mes',origen:'Planilla de Registros de Inspección'},
+  {proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',objetivo:'0.03',meta:'0.05',freq:'MENSUAL',area:'Inspección de recepción / Compras',calculo:'Aprobaciones condicionales sobre total entregado en el mes',origen:'Planilla de Registros de Inspección'},
+  {proceso:'PROVEEDORES',nombre:'Entregado fuera de término',objetivo:'0.05',meta:'0.1',freq:'MENSUAL',area:'Inspección de recepción / Compras',calculo:'Cantidad entregada fuera de término sobre total entregado',origen:'Planilla de Registros de Inspección'},
+  {proceso:'COMPRAS',nombre:'Pendientes de entrega',objetivo:'0.05',meta:'0.1',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos no entregados sobre cantidad total de pedidos internos del mes',origen:'Tabla Dinámica TÁCTICA'},
+  {proceso:'COMPRAS',nombre:'% multas sobre facturación',objetivo:'0',meta:'0.003',freq:'MENSUAL',area:'Administración / Asistente de Ventas',calculo:'Porcentaje que representa el valor de las multas sobre el valor facturado en el mes',origen:'ND / Ventas del mes'},
+  {proceso:'VENTAS',nombre:'ABC clientes (Fact. 85%)',objetivo:'40',meta:'22',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Cantidad de clientes que generan el 85% de la facturación total neta',origen:'Tablas Dinámicas TÁCTICA'},
+  {proceso:'VENTAS',nombre:'Cantidad clientes',objetivo:'110',meta:'70',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Cantidad de clientes que generan el 100% de la facturación total neta',origen:'Tablas Dinámicas TÁCTICA'},
+  {proceso:'CLIENTES',nombre:'Tasa de retención',objetivo:'0.85',meta:'0.75',freq:'ANUAL',area:'Gerente Comercial',calculo:'TR = (clientes fin año - clientes nuevos) / clientes inicio año',origen:'Tabla Dinámica TÁCTICA'},
+  {proceso:'CLIENTES',nombre:'NPS',objetivo:'0.75',meta:'0.6',freq:'MENSUAL',area:'Gerente Comercial',calculo:'(% promotores - % detractores) / total respuestas',origen:'Respuesta a formulario Google enviado a clientes'},
+  {proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Facturación total neta mensual sobre objetivo facturación',origen:'Informe de Ventas'},
+  {proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Facturación total neta vs. objetivo acumulados',origen:'Informe de Ventas'},
+  {proceso:'VENTAS',nombre:'Facturación mensual vs PY',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Facturación mensual USD vs. facturación mensual PY USD',origen:'Informe de Ventas'},
+  {proceso:'VENTAS',nombre:'MB facturación',objetivo:'0.48',meta:'0.46',freq:'MENSUAL',area:'Gerente Comercial',calculo:'MB = (Facturación TT USD / Costo USD) / Facturación TT',origen:'Tablas Dinámicas TÁCTICA'},
+  {proceso:'VENTAS',nombre:'PI vs objetivo mensual',objetivo:'1',meta:'0.85',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos vs. PI objetivo mensual',origen:'Informe de Ventas'},
+  {proceso:'VENTAS',nombre:'PI vs objetivo acumulado',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos vs. PI objetivo mensual acumulados',origen:'Informe de Ventas'},
+  {proceso:'VENTAS',nombre:'PI vs PY acumulado',objetivo:'1',meta:'0.9',freq:'MENSUAL',area:'Gerente Comercial',calculo:'Pedidos internos vs. PI PY acumulados',origen:'Informe de Ventas'},
+  {proceso:'VENTAS',nombre:'% nuevos vs ventas totales',objetivo:'0.35',meta:'0.25',freq:'MENSUAL',area:'Asistente de Ventas / Gte. Comercial',calculo:'Ventas nuevos vs. venta neta total',origen:'Tablas Dinámicas TÁCTICA'},
+  {proceso:'VENTAS',nombre:'Servicios vs ventas totales',objetivo:'0.15',meta:'0.05',freq:'MENSUAL',area:'Asistente de Ventas / Gte. Comercial',calculo:'Venta servicios vs. venta neta total',origen:'Tablas Dinámicas TÁCTICA'},
+  {proceso:'RR.HH',nombre:'Capacitaciones (realizadas/programadas)',objetivo:'1',meta:'0.6',freq:'MENSUAL',area:'RSGC',calculo:'Capacitaciones realizadas vs. programadas',origen:'Cant. programada / cumplidas'},
+  {proceso:'SGC',nombre:'NC que llegan al cliente',objetivo:'0',meta:'1',freq:'MENSUAL',area:'RSGC — todos los procesos',calculo:'Cantidad de NC que llegaron a los clientes',origen:'Registro de NC'},
+  {proceso:'FABRICACION',nombre:'Días de atraso según planificado',objetivo:'0',meta:'5',freq:'MENSUAL',area:'Ingeniería',calculo:'Días de atraso respecto a la planificación de proyectos',origen:'Planilla Excel de proyectos en la nube'},
+  {proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',objetivo:'3',meta:'2',freq:'MENSUAL',area:'Ingeniería',calculo:'Cantidad de proyectos concretados en el mes',origen:'Planilla Excel de proyectos en la nube'},
+];
+
+const HIST_DEFAULT=[
+  // PROVEEDORES — Rechazos
+  {periodo:'2025-07',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0059,meta:'0.005',obs:''},
+  {periodo:'2025-08',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0,meta:'0.005',obs:''},
+  {periodo:'2025-09',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0004,meta:'0.005',obs:''},
+  {periodo:'2025-10',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0118,meta:'0.005',obs:''},
+  {periodo:'2025-11',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0007,meta:'0.005',obs:''},
+  {periodo:'2025-12',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0245,meta:'0.005',obs:''},
+  {periodo:'2026-01',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0097,meta:'0.005',obs:''},
+  {periodo:'2026-02',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0,meta:'0.005',obs:''},
+  {periodo:'2026-03',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0167,meta:'0.005',obs:''},
+  {periodo:'2026-04',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0102,meta:'0.005',obs:''},
+  {periodo:'2026-05',proceso:'PROVEEDORES',nombre:'Rechazos',valor:0.0046,meta:'0.005',obs:''},
+  // PROVEEDORES — Aprobaciones condicionales
+  {periodo:'2025-07',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0184,meta:'0.05',obs:''},
+  {periodo:'2025-08',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0081,meta:'0.05',obs:''},
+  {periodo:'2025-09',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0035,meta:'0.05',obs:''},
+  {periodo:'2025-10',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0324,meta:'0.05',obs:''},
+  {periodo:'2025-11',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0117,meta:'0.05',obs:''},
+  {periodo:'2025-12',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0163,meta:'0.05',obs:''},
+  {periodo:'2026-01',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0,meta:'0.05',obs:''},
+  {periodo:'2026-02',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0008,meta:'0.05',obs:''},
+  {periodo:'2026-03',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0024,meta:'0.05',obs:''},
+  {periodo:'2026-04',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0137,meta:'0.05',obs:''},
+  {periodo:'2026-05',proceso:'PROVEEDORES',nombre:'Aprobaciones condicionales',valor:0.0005,meta:'0.05',obs:''},
+  // PROVEEDORES — Entregado fuera de término
+  {periodo:'2025-07',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.638,meta:'0.1',obs:''},
+  {periodo:'2025-08',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.1956,meta:'0.1',obs:''},
+  {periodo:'2025-09',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.3155,meta:'0.1',obs:''},
+  {periodo:'2025-10',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0452,meta:'0.1',obs:''},
+  {periodo:'2025-11',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0237,meta:'0.1',obs:''},
+  {periodo:'2025-12',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.1167,meta:'0.1',obs:''},
+  {periodo:'2026-01',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0153,meta:'0.1',obs:''},
+  {periodo:'2026-02',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0074,meta:'0.1',obs:''},
+  {periodo:'2026-03',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.0159,meta:'0.1',obs:''},
+  {periodo:'2026-04',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.1345,meta:'0.1',obs:''},
+  {periodo:'2026-05',proceso:'PROVEEDORES',nombre:'Entregado fuera de término',valor:0.2789,meta:'0.1',obs:''},
+  // COMPRAS — Pendientes de entrega
+  {periodo:'2025-07',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.072,meta:'0.1',obs:''},
+  {periodo:'2025-08',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.054,meta:'0.1',obs:''},
+  {periodo:'2025-09',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.018,meta:'0.1',obs:''},
+  {periodo:'2025-10',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.0526,meta:'0.1',obs:''},
+  {periodo:'2025-11',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.123,meta:'0.1',obs:''},
+  {periodo:'2025-12',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.015,meta:'0.1',obs:''},
+  {periodo:'2026-01',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.038,meta:'0.1',obs:''},
+  {periodo:'2026-02',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.0344,meta:'0.1',obs:''},
+  {periodo:'2026-03',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.046,meta:'0.1',obs:''},
+  {periodo:'2026-04',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.09459,meta:'0.1',obs:''},
+  {periodo:'2026-05',proceso:'COMPRAS',nombre:'Pendientes de entrega',valor:0.2,meta:'0.1',obs:''},
+  // COMPRAS — % multas
+  {periodo:'2025-07',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-08',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-09',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-10',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-11',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2025-12',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2026-01',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0.0038,meta:'0.003',obs:''},
+  {periodo:'2026-02',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0.00048,meta:'0.003',obs:''},
+  {periodo:'2026-03',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2026-04',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  {periodo:'2026-05',proceso:'COMPRAS',nombre:'% multas sobre facturación',valor:0,meta:'0.003',obs:''},
+  // VENTAS — Facturación vs objetivo mensual
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.82,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.13,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.14,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.17,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.74,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.91,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.88,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.62,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.08,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:0.61,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'Facturación vs objetivo mensual',valor:1.08,meta:'0.9',obs:''},
+  // VENTAS — Facturación vs objetivo acumulado
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.82,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.97,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:1.03,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:1.0,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.98,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.97,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.92,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.94,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.91,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'Facturación vs objetivo acumulado',valor:0.92,meta:'0.9',obs:''},
+  // VENTAS — Facturación mensual vs PY
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.85,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.2,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.47,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.64,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.39,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.56,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.83,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.43,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:0.49,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'Facturación mensual vs PY',valor:1.1,meta:'0.9',obs:''},
+  // VENTAS — MB
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'MB facturación',valor:0.45,meta:'0.46',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'MB facturación',valor:0.49,meta:'0.46',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'MB facturación',valor:0.49,meta:'0.46',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'MB facturación',valor:0.47,meta:'0.46',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'MB facturación',valor:0.52,meta:'0.46',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'MB facturación',valor:0.47,meta:'0.46',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'MB facturación',valor:0.52,meta:'0.46',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'MB facturación',valor:0.47,meta:'0.46',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'MB facturación',valor:0.48,meta:'0.46',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'MB facturación',valor:0.52,meta:'0.46',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'MB facturación',valor:0.45,meta:'0.46',obs:''},
+  // VENTAS — PI vs objetivo mensual
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.42,meta:'0.85',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.76,meta:'0.85',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.1,meta:'0.85',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.98,meta:'0.85',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.61,meta:'0.85',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.42,meta:'0.85',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.08,meta:'0.85',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.87,meta:'0.85',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.78,meta:'0.85',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:0.64,meta:'0.85',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'PI vs objetivo mensual',valor:1.01,meta:'0.85',obs:''},
+  // VENTAS — PI vs objetivo acumulado
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.42,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.09,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.09,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:1.06,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.97,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.88,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.91,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.9,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.89,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.86,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'PI vs objetivo acumulado',valor:0.88,meta:'0.9',obs:''},
+  // VENTAS — PI vs PY acumulado
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.31,meta:'0.9',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.27,meta:'0.9',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.2,meta:'0.9',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.25,meta:'0.9',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.13,meta:'0.9',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.03,meta:'0.9',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.07,meta:'0.9',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.08,meta:'0.9',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.03,meta:'0.9',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'PI vs PY acumulado',valor:1.0,meta:'0.9',obs:''},
+  // VENTAS — % nuevos vs ventas totales
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.44,meta:'0.25',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.31,meta:'0.25',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.22,meta:'0.25',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.46,meta:'0.25',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.27,meta:'0.25',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.16,meta:'0.25',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.3,meta:'0.25',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.25,meta:'0.25',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.23,meta:'0.25',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.12,meta:'0.25',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'% nuevos vs ventas totales',valor:0.17,meta:'0.25',obs:''},
+  // VENTAS — Servicios vs ventas totales
+  {periodo:'2025-07',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.045,meta:'0.05',obs:''},
+  {periodo:'2025-08',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0,meta:'0.05',obs:''},
+  {periodo:'2025-09',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.06,meta:'0.05',obs:''},
+  {periodo:'2025-10',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.019,meta:'0.05',obs:''},
+  {periodo:'2025-11',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.008,meta:'0.05',obs:''},
+  {periodo:'2025-12',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.006,meta:'0.05',obs:''},
+  {periodo:'2026-01',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.008,meta:'0.05',obs:''},
+  {periodo:'2026-02',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.12,meta:'0.05',obs:''},
+  {periodo:'2026-03',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0,meta:'0.05',obs:''},
+  {periodo:'2026-04',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.05,meta:'0.05',obs:''},
+  {periodo:'2026-05',proceso:'VENTAS',nombre:'Servicios vs ventas totales',valor:0.01,meta:'0.05',obs:''},
+  // CLIENTES
+  {periodo:'2026-01',proceso:'CLIENTES',nombre:'Tasa de retención',valor:0.91,meta:'0.75',obs:'Dato anual'},
+  {periodo:'2026-04',proceso:'CLIENTES',nombre:'Tasa de retención',valor:0.91,meta:'0.75',obs:'Actualización'},
+  {periodo:'2026-04',proceso:'CLIENTES',nombre:'NPS',valor:0.75,meta:'0.6',obs:''},
+  {periodo:'2026-05',proceso:'CLIENTES',nombre:'NPS',valor:0.75,meta:'0.6',obs:''},
+  // SGC
+  {periodo:'2026-02',proceso:'SGC',nombre:'NC que llegan al cliente',valor:3,meta:'1',obs:''},
+  // FABRICACION — Días de atraso
+  {periodo:'2025-07',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:0,meta:'5',obs:''},
+  {periodo:'2025-08',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:9,meta:'5',obs:''},
+  {periodo:'2025-09',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:10,meta:'5',obs:''},
+  {periodo:'2025-10',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:0,meta:'5',obs:''},
+  {periodo:'2025-11',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:0,meta:'5',obs:''},
+  {periodo:'2025-12',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:0,meta:'5',obs:''},
+  {periodo:'2026-01',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:3,meta:'5',obs:''},
+  {periodo:'2026-02',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:7,meta:'5',obs:''},
+  {periodo:'2026-03',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:0,meta:'5',obs:''},
+  {periodo:'2026-04',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:0,meta:'5',obs:''},
+  {periodo:'2026-05',proceso:'FABRICACION',nombre:'Días de atraso según planificado',valor:0,meta:'5',obs:''},
+  // INGENIERIA — Proyectos concretados
+  {periodo:'2025-07',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:3,meta:'2',obs:''},
+  {periodo:'2025-08',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:2,meta:'2',obs:''},
+  {periodo:'2025-09',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:3,meta:'2',obs:''},
+  {periodo:'2025-10',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:1,meta:'2',obs:''},
+  {periodo:'2025-11',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:1,meta:'2',obs:''},
+  {periodo:'2025-12',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:1,meta:'2',obs:''},
+  {periodo:'2026-01',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:2,meta:'2',obs:''},
+  {periodo:'2026-02',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:2,meta:'2',obs:''},
+  {periodo:'2026-03',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:2,meta:'2',obs:''},
+  {periodo:'2026-04',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:1,meta:'2',obs:''},
+  {periodo:'2026-05',proceso:'INGENIERIA',nombre:'Cantidad de proyectos concretados',valor:0,meta:'2',obs:''},
+];
+
+let indicadores=JSON.parse(localStorage.getItem('oe2_ind')||'null')||JSON.parse(JSON.stringify(IND_DEFAULT));
+let historial=JSON.parse(localStorage.getItem('oe2_hist')||'null')||JSON.parse(JSON.stringify(HIST_DEFAULT));
+let charts={};
+
+// ── LOGIN ─────────────────────────────────────────
+function doLogin(){
+  const v=document.getElementById('login-input').value;
+  if(v===CLAVE){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').style.display='block';
+    renderDashboard();
+    syncAll();
+  } else {
+    document.getElementById('login-err').style.display='block';
+    document.getElementById('login-input').value='';
+  }
+}
+
+// ── SYNC ──────────────────────────────────────────
+function saveLocal(){try{localStorage.setItem('oe2_ind',JSON.stringify(indicadores));localStorage.setItem('oe2_hist',JSON.stringify(historial));}catch(e){}}
+function setStatus(msg,ok){
+  const el=document.getElementById('sync-status');el.textContent=msg;
+  el.style.color=ok===true?'#2E7D5E':ok===false?'#C0392B':'#8A8A8A';
+  if(ok===true)setTimeout(()=>el.textContent='',3000);
+}
+async function syncAll(){
+  setStatus('Sincronizando…',null);
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=getAll');
+    const d=await r.json();
+    if(d.indicadores&&d.indicadores.length)indicadores=d.indicadores;
+    if(d.historial&&d.historial.length)historial=d.historial;
+    if(d.riesgos&&d.riesgos.length){ RO={riesgos:d.riesgos,oport:d.oportunidades||[],acciones:d.acciones||[],seg:d.seguimiento||[]}; roNorm(); roSaveLocal(); }
+    else if('riesgos' in d){ roPush(); }   // primera vez: sube la matriz a Google Sheets
+    if(document.getElementById('tab-riesgos').classList.contains('active'))renderRO();
+    saveLocal();renderDashboard();setStatus('✓ Sincronizado',true);
+  }catch(e){setStatus('Error al sincronizar',false);}
+}
+async function pushToSheet(action,data){
+  try{await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action,...data})});}catch(e){}
+}
+
+// ── TABS ──────────────────────────────────────────
+function showTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['dashboard','carga','indicadores','historial','riesgos'][i]===id));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='dashboard')renderDashboard();
+  if(id==='carga')renderCargaForm();
+  if(id==='indicadores')renderIndicadores();
+  if(id==='historial')renderHistorial();
+  if(id==='riesgos')renderRO();
+}
+
+// ── HELPERS ───────────────────────────────────────
+function getPeriodos(){return[...new Set(historial.map(h=>h.periodo))].sort().reverse();}
+function getEstado(valor,meta,objetivo){
+  const v=parseFloat(valor),m=parseFloat(meta),o=parseFloat(objetivo);
+  if(isNaN(v))return'na';
+  const metaLower=o<=m||o===0;
+  if(metaLower){if(v<=o)return'ok';if(v<=m)return'warn';return'bad';}
+  if(v>=o)return'ok';if(v>=m)return'warn';return'bad';
+}
+function fmtVal(v){
+  if(v===''||v===null||v===undefined)return'—';
+  const n=parseFloat(v);if(isNaN(n))return v;
+  if(n===0)return'0';
+  if(Number.isInteger(n))return n.toString();
+  const a=Math.abs(n);
+  // Números > 1.5: ratio/índice → mostrar con 2 decimales (ej: 1.47)
+  if(a>1.5)return n.toFixed(2);
+  // Números entre 0 y 1.5: son proporciones → mostrar como %
+  if(a<0.001)return(n*100).toFixed(3)+'%';  // ej: 0.00048 → "0.048%"
+  if(a<0.01)return(n*100).toFixed(2)+'%';   // ej: 0.0059 → "0.59%"
+  return(n*100).toFixed(1)+'%';             // ej: 0.9 → "90.0%"
+}
+function estadoColor(est){return{ok:'#2E7D5E',warn:'#C47C00',bad:'#C0392B',na:'#ccc'}[est]||'#ccc';}
+function destroyCharts(){Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});charts={};}
+
+// ── DASHBOARD ─────────────────────────────────────
+function renderDashboard(){
+  const periodos=getPeriodos();
+  const sel=document.getElementById('dash-period');
+  const cur=sel.value||'latest';
+  sel.innerHTML='<option value="latest">Último mes ('+periodos[0]+')</option>'+periodos.map(p=>`<option value="${p}">${p}</option>`).join('');
+  sel.value=cur;
+  const chosen=cur==='latest'?periodos[0]:cur;
+  const datos=historial.filter(h=>h.periodo===chosen);
+  const labs={'ok':'Cumple','warn':'En riesgo','bad':'No cumple','na':'Sin dato'};
+
+  const ok=indicadores.filter(i=>{const d=datos.find(h=>h.nombre===i.nombre&&h.proceso===i.proceso);return d&&getEstado(d.valor,i.meta,i.objetivo)==='ok';}).length;
+  const warn=indicadores.filter(i=>{const d=datos.find(h=>h.nombre===i.nombre&&h.proceso===i.proceso);return d&&getEstado(d.valor,i.meta,i.objetivo)==='warn';}).length;
+  const bad=indicadores.filter(i=>{const d=datos.find(h=>h.nombre===i.nombre&&h.proceso===i.proceso);return d&&getEstado(d.valor,i.meta,i.objetivo)==='bad';}).length;
+  const na=indicadores.length-ok-warn-bad;
+
+  document.getElementById('kpi-sumbox').innerHTML=`
+    <div class="sum-card ok"><div class="label">Cumplen</div><div class="val">${ok}</div></div>
+    <div class="sum-card warn"><div class="label">En riesgo</div><div class="val">${warn}</div></div>
+    <div class="sum-card bad"><div class="label">No cumplen</div><div class="val">${bad}</div></div>
+    <div class="sum-card na"><div class="label">Sin dato</div><div class="val">${na}</div></div>`;
+
+  const grid=document.getElementById('kpi-summary');grid.innerHTML='';
+  indicadores.forEach(ind=>{
+    const dato=datos.find(d=>d.nombre===ind.nombre&&d.proceso===ind.proceso);
+    const est=dato?getEstado(dato.valor,ind.meta,ind.objetivo):'na';
+    const card=document.createElement('div');card.className='kpi-card';
+    card.style.borderTop=`3px solid ${estadoColor(est)}`;
+    card.innerHTML=`<div class="proc">${ind.proceso}</div><div class="name">${ind.nombre}</div>
+      <div class="val">${dato?fmtVal(dato.valor):'—'}</div>
+      <div class="footer"><span class="pill ${est}">${labs[est]}</span><span style="font-size:11px;color:#aaa">meta: ${fmtVal(ind.meta)}</span></div>`;
+    grid.appendChild(card);
+  });
+
+  destroyCharts();
+  const area=document.getElementById('charts-area');area.innerHTML='';
+  const periList=[...getPeriodos()].reverse();
+
+  // PROVEEDORES — barras agrupadas
+  renderBarras(area,'PROVEEDORES',periList,chosen);
+  // COMPRAS — líneas
+  renderLineas(area,'COMPRAS',periList);
+  // VENTAS — líneas (2 bloques)
+  renderLineasVentas(area,periList);
+  // CLIENTES — donas
+  renderDonas(area,'CLIENTES',datos,chosen);
+  // RR.HH — dona
+  renderDonas(area,'RR.HH',datos,chosen);
+  // SGC — barras simples
+  renderBarrasSGC(area,periList);
+  // FABRICACION — barras simples
+  renderBarrasSimples(area,'FABRICACION','Días de atraso según planificado',periList,'#C47C00');
+  // INGENIERIA — barras simples
+  renderBarrasSimples(area,'INGENIERIA','Cantidad de proyectos concretados',periList,'#5D8A8A');
+}
+
+function makeBlock(area,titulo,proceso,height){
+  const b=document.createElement('div');b.className='chart-block';
+  b.innerHTML=`<h3><span class="proc-badge">${proceso}</span>${titulo}</h3><div class="chart-wrap" style="height:${height}px"><canvas id="ch_${proceso.replace(/\W/g,'_')}_${Math.random().toString(36).slice(2,6)}"></canvas></div>`;
+  area.appendChild(b);
+  return b.querySelector('canvas');
+}
+
+function renderBarras(area,proc,periList,chosen){
+  const inds=indicadores.filter(i=>i.proceso===proc&&i.freq==='MENSUAL');
+  if(!inds.length)return;
+  const wrapper=document.createElement('div');wrapper.className='charts-row col-1';
+  area.appendChild(wrapper);
+  const block=document.createElement('div');block.className='chart-block';
+  const cid='ch_prov_'+Date.now();
+  const colors=['#2E7D5E','#4CAF82','#A8D8C8'];
+  const legHTML=inds.map((ind,i)=>{
+    return`<span><b style="background:${colors[i%3]};display:inline-block;width:12px;height:10px;border-radius:2px"></b>${ind.nombre}</span>`;
+  }).join('');
+  block.innerHTML=`<h3><span class="proc-badge">${proc}</span>Evolución mensual</h3>
+    <div class="legend-row">${legHTML}<span><b style="background:transparent;border:1.5px dashed #888;display:inline-block;width:14px;height:0;vertical-align:middle"></b> Meta</span></div>
+    <div class="chart-wrap" style="height:260px"><canvas id="${cid}"></canvas></div>`;
+  wrapper.appendChild(block);
+  const barDatasets=inds.map((ind,i)=>({
+    type:'bar',label:ind.nombre,
+    data:periList.map(per=>{const r=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso===ind.proceso);return r!=null?parseFloat(r.valor):null;}),
+    backgroundColor:colors[i%3]+'CC',borderColor:colors[i%3],borderWidth:1,borderRadius:4,
+  }));
+  const metaLines=inds.map((ind,i)=>({
+    type:'line',label:'__meta__',
+    data:periList.map(()=>parseFloat(ind.meta)),
+    borderColor:colors[i%3],borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false,tension:0,
+  }));
+  setTimeout(()=>{
+    const ctx=document.getElementById(cid);if(!ctx)return;
+    const ch=new Chart(ctx,{type:'bar',data:{labels:periList,datasets:[...barDatasets,...metaLines]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{filter:item=>!item.dataset.label.startsWith('__'),callbacks:{label:item=>`${item.dataset.label}: ${fmtVal(item.raw)}`}}},
+        scales:{x:{ticks:{maxRotation:45,font:{size:11}}},y:{ticks:{font:{size:11},callback:v=>fmtVal(v)}}}}});
+    charts[cid]=ch;
+  },80);
+}
+
+
+function renderLineas(area,proc,periList){
+  const inds=indicadores.filter(i=>i.proceso===proc&&i.freq==='MENSUAL');
+  if(!inds.length)return;
+  const wrapper=document.createElement('div');wrapper.className='charts-row col-1';area.appendChild(wrapper);
+  const block=document.createElement('div');block.className='chart-block';
+  const cid='ch_comp_'+Date.now();
+  const colors=['#1D9E75','#3D6B8A'];
+  const legHTML=inds.map((ind,i)=>`<span><b style="background:${colors[i%2]};display:inline-block;width:14px;height:3px;border-radius:2px"></b>${ind.nombre}</span>`).join('');
+  block.innerHTML=`<h3><span class="proc-badge">${proc}</span>Evolución mensual</h3>
+    <div class="legend-row">${legHTML}</div>
+    <div class="chart-wrap" style="height:220px"><canvas id="${cid}"></canvas></div>`;
+  wrapper.appendChild(block);
+  const datasets=inds.map((ind,i)=>({
+    label:ind.nombre,
+    data:periList.map(per=>{const r=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso===ind.proceso);return r!=null?parseFloat(r.valor):null;}),
+    borderColor:colors[i%2],backgroundColor:colors[i%2]+'22',borderDash:i===1?[4,4]:[],
+    pointRadius:4,spanGaps:true,tension:0.3,fill:false,borderWidth:2
+  }));
+  setTimeout(()=>{
+    const ctx=document.getElementById(cid);if(!ctx)return;
+    const c=new Chart(ctx,{type:'line',data:{labels:periList,datasets},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtVal(c.raw)}`}}},
+        scales:{x:{ticks:{maxRotation:45,font:{size:11}}},y:{ticks:{font:{size:11},callback:v=>fmtVal(v)}}}}});
+    charts[cid]=c;
+  },80);
+}
+
+function renderLineasVentas(area,periList){
+  // Bloque 1: facturación
+  const grupo1=['Facturación vs objetivo mensual','Facturación vs objetivo acumulado','Facturación mensual vs PY','MB facturación'];
+  // Bloque 2: PI + clientes
+  const grupo2=['PI vs objetivo mensual','PI vs objetivo acumulado','PI vs PY acumulado','% nuevos vs ventas totales','Servicios vs ventas totales'];
+  const colores=['#3D6B8A','#2E7D5E','#7F77DD','#C47C00','#4CAF82'];
+
+  [['Facturación',grupo1],['Pedidos & Clientes',grupo2]].forEach(([titulo,grupo])=>{
+    const inds=indicadores.filter(i=>i.proceso==='VENTAS'&&grupo.includes(i.nombre));
+    if(!inds.length)return;
+    const wrapper=document.createElement('div');wrapper.className='charts-row col-1';area.appendChild(wrapper);
+    const block=document.createElement('div');block.className='chart-block';
+    const cid='ch_vent_'+Date.now()+'_'+Math.random().toString(36).slice(2,5);
+    const legHTML=inds.map((ind,i)=>`<span><b style="background:${colores[i%5]};display:inline-block;width:14px;height:3px;border-radius:2px"></b>${ind.nombre}</span>`).join('');
+    const h=Math.max(220,inds.length*30+80);
+    block.innerHTML=`<h3><span class="proc-badge">VENTAS</span>${titulo}</h3>
+      <div class="legend-row">${legHTML}</div>
+      <div class="chart-wrap" style="height:${h}px"><canvas id="${cid}"></canvas></div>`;
+    wrapper.appendChild(block);
+    const dashes=[[0],[4,4],[2,2],[6,3],[1,3]];
+    const datasets=inds.map((ind,i)=>({
+      label:ind.nombre,
+      data:periList.map(per=>{const r=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso==='VENTAS');return r!=null?parseFloat(r.valor):null;}),
+      borderColor:colores[i%5],backgroundColor:colores[i%5]+'22',borderDash:dashes[i%5],
+      pointRadius:4,spanGaps:true,tension:0.3,fill:false,borderWidth:2
+    }));
+    setTimeout(()=>{
+      const ctx=document.getElementById(cid);if(!ctx)return;
+      const c=new Chart(ctx,{type:'line',data:{labels:periList,datasets},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtVal(c.raw)}`}}},
+          scales:{x:{ticks:{maxRotation:45,font:{size:11}}},y:{ticks:{font:{size:11},callback:v=>fmtVal(v)}}}}});
+      charts[cid]=c;
+    },80);
+  });
+
+  // ABC clientes + Cantidad — barras simples
+  const indsCli=indicadores.filter(i=>i.proceso==='VENTAS'&&['ABC clientes (Fact. 85%)','Cantidad clientes'].includes(i.nombre));
+  if(indsCli.length){
+    const wrapper=document.createElement('div');wrapper.className='charts-row col-1';area.appendChild(wrapper);
+    const block=document.createElement('div');block.className='chart-block';
+    const cid='ch_cli_'+Date.now();
+    const legHTML=indsCli.map((ind,i)=>`<span><b style="background:${['#3D6B8A','#4CAF82'][i]};display:inline-block;width:12px;height:10px;border-radius:2px"></b>${ind.nombre}</span>`).join('');
+    block.innerHTML=`<h3><span class="proc-badge">VENTAS</span>Clientes</h3>
+      <div class="legend-row">${legHTML}</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="${cid}"></canvas></div>`;
+    wrapper.appendChild(block);
+    const datasets=indsCli.map((ind,i)=>({
+      label:ind.nombre,
+      data:periList.map(per=>{const r=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso==='VENTAS');return r!=null?parseFloat(r.valor):null;}),
+      backgroundColor:['#3D6B8ACC','#4CAF82CC'][i],borderColor:['#3D6B8A','#4CAF82'][i],borderWidth:1,borderRadius:4
+    }));
+    setTimeout(()=>{
+      const ctx=document.getElementById(cid);if(!ctx)return;
+      const c=new Chart(ctx,{type:'bar',data:{labels:periList,datasets},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+          scales:{x:{ticks:{maxRotation:45,font:{size:11}}},y:{ticks:{font:{size:11}}}}}});
+      charts[cid]=c;
+    },80);
+  }
+}
+
+function renderDonas(area,proc,datos,chosen){
+  const inds=indicadores.filter(i=>i.proceso===proc);
+  if(!inds.length)return;
+  const cols=Math.min(inds.length,2);
+  const wrapper=document.createElement('div');
+  wrapper.className=`charts-row col-${cols}`;
+  area.appendChild(wrapper);
+
+  inds.forEach(ind=>{
+    const dato=datos.find(d=>d.nombre===ind.nombre&&d.proceso===ind.proceso);
+    const val=dato?parseFloat(dato.valor):null;
+    const meta=parseFloat(ind.meta);
+    const obj=parseFloat(ind.objetivo);
+    const est=val!==null?getEstado(val,meta,obj):'na';
+    const color=estadoColor(est);
+    const block=document.createElement('div');block.className='chart-block';
+    const cid='ch_don_'+Date.now()+'_'+Math.random().toString(36).slice(2,5);
+    const pct=val!==null?Math.min(Math.max(val,0),1):0;
+    block.innerHTML=`<h3><span class="proc-badge">${proc}</span>${ind.nombre}</h3>
+      <div style="position:relative;height:180px;display:flex;align-items:center;justify-content:center">
+        <canvas id="${cid}" style="max-width:180px;max-height:180px"></canvas>
+        <div class="donut-center">
+          <div class="dc-val" style="color:${color}">${val!==null?fmtVal(val):'—'}</div>
+          <div class="dc-label">meta: ${fmtVal(meta)}</div>
+        </div>
+      </div>`;
+    wrapper.appendChild(block);
+    if(val===null)return;
+    setTimeout(()=>{
+      const ctx=document.getElementById(cid);if(!ctx)return;
+      const remaining=Math.max(0,1-pct);
+      const c=new Chart(ctx,{type:'doughnut',
+        data:{datasets:[{data:[pct,remaining],backgroundColor:[color,'#F0F0EC'],borderWidth:0,cutout:'72%'}]},
+        options:{responsive:false,plugins:{legend:{display:false},tooltip:{enabled:false}}}});
+      charts[cid]=c;
+    },80);
+  });
+}
+
+function renderBarrasSGC(area,periList){
+  const inds=indicadores.filter(i=>i.proceso==='SGC');
+  if(!inds.length)return;
+  const wrapper=document.createElement('div');wrapper.className='charts-row col-1';area.appendChild(wrapper);
+  const block=document.createElement('div');block.className='chart-block';
+  const cid='ch_sgc_'+Date.now();
+  block.innerHTML=`<h3><span class="proc-badge">SGC</span>NC que llegan al cliente</h3>
+    <div class="chart-wrap" style="height:200px"><canvas id="${cid}"></canvas></div>`;
+  wrapper.appendChild(block);
+  const barDs=inds.map(ind=>({
+    type:'bar',label:ind.nombre,
+    data:periList.map(per=>{const r=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso==='SGC');return r!=null?parseFloat(r.valor):null;}),
+    backgroundColor:periList.map(per=>{
+      const r=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso==='SGC');
+      if(!r)return'#E0E0DC';
+      return estadoColor(getEstado(r.valor,ind.meta,ind.objetivo))+'CC';
+    }),
+    borderRadius:4,borderWidth:0
+  }));
+  const metaDs=inds.map(ind=>({
+    type:'line',label:'__meta__',data:periList.map(()=>parseFloat(ind.meta)),
+    borderColor:'#C0392B',borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false,tension:0
+  }));
+  setTimeout(()=>{
+    const ctx=document.getElementById(cid);if(!ctx)return;
+    const ch=new Chart(ctx,{type:'bar',data:{labels:periList,datasets:[...barDs,...metaDs]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{filter:item=>!item.dataset.label.startsWith('__')}},
+        scales:{x:{ticks:{maxRotation:45,font:{size:11}}},y:{ticks:{stepSize:1,font:{size:11}}}}}});
+    charts[cid]=ch;
+  },80);
+}
+
+function renderCargaForm(){
+  const tbody=document.getElementById('carga-tbody');tbody.innerHTML='';
+  indicadores.forEach((ind,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span style="font-size:10px;color:#8A8A8A;text-transform:uppercase">${ind.proceso}</span></td>
+      <td style="font-weight:500">${ind.nombre}</td>
+      <td style="color:#8A8A8A">${ind.objetivo}</td><td style="color:#8A8A8A">${ind.meta}</td>
+      <td><input type="number" step="any" id="cv_${i}" style="width:110px;font-size:13px;padding:5px 8px;border:1px solid #E8E8E4;border-radius:7px;font-family:inherit" placeholder="—"></td>
+      <td><input type="text" id="co_${i}" style="width:160px;font-size:12px;padding:5px 8px;border:1px solid #E8E8E4;border-radius:7px;font-family:inherit" placeholder="Obs."></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function guardarCarga(){
+  const year=document.getElementById('c-year').value;
+  const month=String(document.getElementById('c-month').value).padStart(2,'0');
+  const periodo=`${year}-${month}`;
+  const rows=[];
+  indicadores.forEach((ind,i)=>{
+    const val=document.getElementById('cv_'+i).value;if(val==='')return;
+    historial=historial.filter(h=>!(h.periodo===periodo&&h.nombre===ind.nombre&&h.proceso===ind.proceso));
+    const row={periodo,proceso:ind.proceso,nombre:ind.nombre,valor:parseFloat(val),meta:ind.meta,obs:document.getElementById('co_'+i).value||''};
+    historial.push(row);rows.push(row);
+  });
+  saveLocal();
+  const msg=document.getElementById('msg-carga');
+  msg.className='msg ok';msg.style.display='block';
+  msg.textContent=`✓ ${rows.length} indicadores guardados — ${MESES[parseInt(month)-1]} ${year}. Sincronizando…`;
+  await pushToSheet('saveHistorial',{rows});
+  msg.textContent=`✓ ${rows.length} indicadores guardados y sincronizados — ${MESES[parseInt(month)-1]} ${year}`;
+  setTimeout(()=>msg.style.display='none',4000);
+}
+
+function limpiarCarga(){document.querySelectorAll('[id^="cv_"],[id^="co_"]').forEach(el=>el.value='');}
+
+// ── INDICADORES ───────────────────────────────────
+function renderIndicadores(){
+  const tbody=document.getElementById('ind-tbody');tbody.innerHTML='';
+  indicadores.forEach((ind,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span style="font-size:10px;background:#E8F5EE;color:#2E7D5E;padding:2px 7px;border-radius:5px;font-weight:500">${ind.proceso}</span></td>
+      <td style="font-weight:500">${ind.nombre}</td>
+      <td><input type="text" value="${ind.objetivo}" onchange="editarCampoRapido(${i},'objetivo',this.value)"
+        style="width:70px;font-size:12px;padding:3px 6px;border:1px solid #E8E8E4;border-radius:6px;text-align:center;font-family:inherit"></td>
+      <td><input type="text" value="${ind.meta}" onchange="editarCampoRapido(${i},'meta',this.value)"
+        style="width:70px;font-size:12px;padding:3px 6px;border:1px solid #E8E8E4;border-radius:6px;text-align:center;font-family:inherit"></td>
+      <td>${ind.freq}</td>
+      <td style="font-size:11px;color:#8A8A8A">${ind.area}</td>
+      <td style="white-space:nowrap">
+        <button class="secondary sm" onclick="editarIndicador(${i})">✏️</button>
+        <button class="danger sm" onclick="eliminarIndicador(${i})" style="margin-left:4px">🗑</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function editarCampoRapido(i,campo,valor){
+  indicadores[i][campo]=valor.trim();
+  saveLocal();
+  await pushToSheet('saveIndicador',{indicador:indicadores[i],idx:i});
+  showMsg('ind','✓ '+campo+' actualizado','ok');
+}
+
+function editarIndicador(i){
+  const ind=indicadores[i];
+  document.getElementById('edit-idx').value=i;
+  ['proceso','nombre','objetivo','meta','freq','area','calculo','origen'].forEach(f=>{
+    const el=document.getElementById('f-'+f);if(el)el.value=ind[f]||'';
+  });
+  document.getElementById('f-nombre').scrollIntoView({behavior:'smooth'});
+}
+
+async function eliminarIndicador(i){
+  if(!confirm('¿Eliminar este indicador y su historial?'))return;
+  const ind=indicadores[i];
+  historial=historial.filter(h=>!(h.nombre===ind.nombre&&h.proceso===ind.proceso));
+  indicadores.splice(i,1);saveLocal();
+  await pushToSheet('deleteIndicador',{nombre:ind.nombre,proceso:ind.proceso});
+  renderIndicadores();showMsg('ind','Indicador eliminado.','ok');
+}
+
+async function guardarIndicador(){
+  const idx=document.getElementById('edit-idx').value;
+  const obj={
+    proceso:document.getElementById('f-proceso').value,
+    nombre:document.getElementById('f-nombre').value.trim(),
+    objetivo:document.getElementById('f-objetivo').value.trim(),
+    meta:document.getElementById('f-meta').value.trim(),
+    freq:document.getElementById('f-freq').value,
+    area:document.getElementById('f-area').value.trim(),
+    calculo:document.getElementById('f-calculo').value.trim(),
+    origen:document.getElementById('f-origen').value.trim(),
+  };
+  if(!obj.nombre){showMsg('ind','El nombre es obligatorio.','err');return;}
+  if(idx!=='')indicadores[parseInt(idx)]=obj;else indicadores.push(obj);
+  saveLocal();
+  await pushToSheet('saveIndicador',{indicador:obj,idx:idx!==''?parseInt(idx):-1});
+  cancelarEdicion();renderIndicadores();showMsg('ind',idx!==''?'Indicador actualizado.':'Indicador agregado.','ok');
+}
+
+function cancelarEdicion(){
+  document.getElementById('edit-idx').value='';
+  ['f-proceso','f-nombre','f-objetivo','f-meta','f-freq','f-area','f-calculo','f-origen'].forEach(id=>{
+    const el=document.getElementById(id);if(el.tagName==='SELECT')el.selectedIndex=0;else el.value='';
+  });
+}
+
+// ── HISTORIAL MATRICIAL ───────────────────────────
+function renderHistorial(){
+  // Poblar filtro de años
+  const years=[...new Set(historial.map(h=>h.periodo.slice(0,4)))].sort().reverse();
+  const ySel=document.getElementById('hist-year');
+  const curY=ySel.value||years[0];
+  ySel.innerHTML=years.map(y=>`<option${y===curY?' selected':''}>${y}</option>`).join('');
+
+  // Poblar filtro de proceso
+  const procs=[...new Set(indicadores.map(i=>i.proceso))];
+  const pSel=document.getElementById('hist-proc');
+  const curP=pSel.value||'';
+  pSel.innerHTML='<option value="">Todos</option>'+procs.map(p=>`<option${p===curP?' selected':''}>${p}</option>`).join('');
+
+  // Meses del año seleccionado ordenados
+  const mesesDelAno=[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>curY+'-'+String(m).padStart(2,'0'));
+  const mesesConDatos=mesesDelAno.filter(per=>historial.some(h=>h.periodo===per));
+  // Usamos todos los 12 meses como columnas
+  const colMeses=mesesDelAno;
+
+  // Filtrar indicadores
+  const inds=indicadores.filter(i=>!curP||i.proceso===curP);
+
+  const container=document.getElementById('hist-matrix');
+  container.innerHTML='';
+
+  // Agrupar por proceso
+  const procGroups=[...new Set(inds.map(i=>i.proceso))];
+
+  procGroups.forEach(proc=>{
+    const group=inds.filter(i=>i.proceso===proc);
+    if(!group.length)return;
+
+    const block=document.createElement('div');
+    block.style.cssText='margin-bottom:1.5rem';
+
+    // Encabezado de proceso
+    const header=document.createElement('div');
+    header.style.cssText='font-size:11px;font-weight:600;color:#2E7D5E;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.5rem;display:flex;align-items:center;gap:8px';
+    header.innerHTML=`<span style="background:#E8F5EE;padding:3px 10px;border-radius:5px">${proc}</span><span style="flex:1;height:1px;background:#E8E8E4;display:inline-block"></span>`;
+    block.appendChild(header);
+
+    // Tabla
+    const wrap=document.createElement('div');
+    wrap.style.cssText='overflow-x:auto;border:1px solid #E8E8E4;border-radius:12px';
+    const table=document.createElement('table');
+    table.style.cssText='width:100%;border-collapse:collapse;font-size:12px;min-width:900px';
+
+    // Header row
+    const thead=document.createElement('thead');
+    const hrow=document.createElement('tr');
+    hrow.innerHTML=`<th style="background:#F9F9F7;padding:8px 12px;text-align:left;font-weight:500;color:#666;border-bottom:1px solid #E8E8E4;min-width:200px;position:sticky;left:0;z-index:2">Indicador</th>
+      <th style="background:#F9F9F7;padding:8px 10px;text-align:center;font-weight:500;color:#666;border-bottom:1px solid #E8E8E4;white-space:nowrap">Obj.</th>
+      <th style="background:#F9F9F7;padding:8px 10px;text-align:center;font-weight:500;color:#666;border-bottom:1px solid #E8E8E4;white-space:nowrap">Meta</th>`+
+      colMeses.map(per=>{
+        const m=parseInt(per.slice(5))-1;
+        const tiene=historial.some(h=>h.periodo===per);
+        return`<th style="background:#F9F9F7;padding:8px 6px;text-align:center;font-weight:500;color:${tiene?'#3D3D3D':'#bbb'};border-bottom:1px solid #E8E8E4;white-space:nowrap;min-width:64px">${MESES[m].slice(0,3)}</th>`;
+      }).join('');
+    thead.appendChild(hrow);
+    table.appendChild(thead);
+
+    // Body
+    const tbody=document.createElement('tbody');
+    group.forEach((ind,ri)=>{
+      const tr=document.createElement('tr');
+      tr.style.background=ri%2===0?'#fff':'#FAFAF8';
+      const isMensual=ind.freq==='MENSUAL';
+
+      let cells=`<td style="padding:8px 12px;border-bottom:1px solid #F4F4F0;font-weight:500;color:#3D3D3D;background:inherit;position:sticky;left:0;z-index:1">${ind.nombre}<br><span style="font-size:10px;color:#aaa;font-weight:400">${ind.freq}</span></td>
+        <td style="padding:8px 6px;text-align:center;border-bottom:1px solid #F4F4F0;color:#aaa;white-space:nowrap">${fmtVal(ind.objetivo)}</td>
+        <td style="padding:8px 6px;text-align:center;border-bottom:1px solid #F4F4F0;color:#aaa;white-space:nowrap">${fmtVal(ind.meta)}</td>`;
+
+      colMeses.forEach(per=>{
+        const dato=historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso===ind.proceso);
+        if(dato){
+          const est=getEstado(dato.valor,ind.meta,ind.objetivo);
+          const bgMap={ok:'#E8F5EE',warn:'#FFF4E0',bad:'#FDECEA',na:'#f5f5f3'};
+          const colMap={ok:'#2E7D5E',warn:'#C47C00',bad:'#C0392B',na:'#aaa'};
+          cells+=`<td style="padding:7px 4px;text-align:center;border-bottom:1px solid #F4F4F0;background:${bgMap[est]};color:${colMap[est]};font-weight:600;white-space:nowrap" title="${ind.nombre} — ${per}">${fmtVal(dato.valor)}</td>`;
+        } else if(!isMensual){
+          cells+=`<td style="padding:7px 4px;text-align:center;border-bottom:1px solid #F4F4F0;color:#ccc;font-size:10px;background:#FAFAF8">N/A</td>`;
+        } else {
+          cells+=`<td style="padding:7px 4px;text-align:center;border-bottom:1px solid #F4F4F0;color:#ddd;font-size:11px">—</td>`;
+        }
+      });
+
+      tr.innerHTML=cells;
+      tbody.appendChild(tr);
+    });
+
+    // Fila de estado semáforo
+    const trEst=document.createElement('tr');
+    trEst.style.background='#F9F9F7';
+    let estCells=`<td colspan="3" style="padding:6px 12px;border-top:1px solid #E8E8E4;font-size:11px;color:#aaa;font-style:italic">Estado</td>`;
+    colMeses.forEach(per=>{
+      const datosDelMes=group.map(ind=>historial.find(h=>h.periodo===per&&h.nombre===ind.nombre&&h.proceso===ind.proceso)).filter(Boolean);
+      if(!datosDelMes.length){estCells+=`<td style="border-top:1px solid #E8E8E4"></td>`;return;}
+      const ok=datosDelMes.filter(d=>{const i=indicadores.find(x=>x.nombre===d.nombre&&x.proceso===d.proceso)||{};return getEstado(d.valor,d.meta||i.meta,i.objetivo)==='ok';}).length;
+      const bad=datosDelMes.filter(d=>{const i=indicadores.find(x=>x.nombre===d.nombre&&x.proceso===d.proceso)||{};return getEstado(d.valor,d.meta||i.meta,i.objetivo)==='bad';}).length;
+      const warn=datosDelMes.length-ok-bad;
+      const dot=bad>0?'🔴':warn>0?'🟡':'🟢';
+      estCells+=`<td style="text-align:center;border-top:1px solid #E8E8E4;font-size:13px" title="${ok} cumplen · ${warn} en riesgo · ${bad} no cumplen">${dot}</td>`;
+    });
+    trEst.innerHTML=estCells;
+    tbody.appendChild(trEst);
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    block.appendChild(wrap);
+    container.appendChild(block);
+  });
+
+  if(!inds.length)container.innerHTML='<p style="color:#aaa;padding:2rem;text-align:center">Sin indicadores para mostrar</p>';
+}
+
+// ── BARRAS SIMPLES GENÉRICO ───────────────────────
+function renderBarrasSimples(area,proc,nombreInd,periList,color){
+  const ind=indicadores.find(i=>i.proceso===proc&&i.nombre===nombreInd);
+  if(!ind)return;
+  const wrapper=document.createElement('div');wrapper.className='charts-row col-1';area.appendChild(wrapper);
+  const block=document.createElement('div');block.className='chart-block';
+  const cid='ch_'+proc.replace(/\W/g,'_')+'_'+Date.now();
+  block.innerHTML=`<h3><span class="proc-badge">${proc}</span>${nombreInd}</h3>
+    <div class="chart-wrap" style="height:200px"><canvas id="${cid}"></canvas></div>`;
+  wrapper.appendChild(block);
+  const data=periList.map(per=>{const r=historial.find(h=>h.periodo===per&&h.nombre===nombreInd&&h.proceso===proc);return r!=null?parseFloat(r.valor):null;});
+  const bgColors=periList.map(per=>{
+    const r=historial.find(h=>h.periodo===per&&h.nombre===nombreInd&&h.proceso===proc);
+    if(!r)return'#E0E0DC';
+    return estadoColor(getEstado(r.valor,ind.meta,ind.objetivo))+'CC';
+  });
+  const metaLine={type:'line',label:'__meta__',data:periList.map(()=>parseFloat(ind.meta)),
+    borderColor:color,borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false,tension:0};
+  setTimeout(()=>{
+    const ctx=document.getElementById(cid);if(!ctx)return;
+    const ch=new Chart(ctx,{type:'bar',
+      data:{labels:periList,datasets:[{type:'bar',label:nombreInd,data,backgroundColor:bgColors,borderRadius:4,borderWidth:0},metaLine]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{filter:item=>!item.dataset.label.startsWith('__')}},
+        scales:{x:{ticks:{maxRotation:45,font:{size:11}}},y:{ticks:{font:{size:11}}}}}});
+    charts[cid]=ch;
+  },80);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RIESGOS Y OPORTUNIDADES — ISO 9001 versión vigente, 6.1
+//  6.1.1 planificar acciones, integrarlas en los procesos y evaluar su eficacia
+//  6.1.2 riesgos · 6.1.3 oportunidades · trazabilidad a 4.1 / 4.2 · 9.1.3 · 9.3
+// ═══════════════════════════════════════════════════════════════════
+const RO_P = [[1,'Muy baja'],[2,'Baja'],[3,'Media'],[4,'Alta'],[5,'Muy alta']];
+const RO_I = [[1,'Mínima'],[2,'Menor'],[4,'Moderada'],[8,'Mayor'],[16,'Máxima']];
+const RO_V = [[1,'Baja'],[2,'Media'],[3,'Alta']];
+const RO_TRAT = ['Eliminar el riesgo','Reducir el riesgo (prob)','Reducir el riesgo (imp)','Reducir el riesgo (prob e imp)','Compartir el riesgo','Aceptar el riesgo'];
+const RO_STATUS = ['Pendiente','En proceso','Terminado'];
+const RO_IND_SUG = {R2:'Capacitaciones (realizadas/programadas)',R4:'Entregado fuera de término',R7:'Pendientes de entrega',R8:'Cantidad clientes',R9:'MB facturación',R10:'MB facturación',O1:'Capacitaciones (realizadas/programadas)',O2:'Rechazos',O5:'% nuevos vs ventas totales',O7:'Servicios vs ventas totales'};
+const RO_SEED = {"R": [{"id": "R1", "proceso": "Administración Contable", "riesgo": "Retenciones / Multas / Gastos de Asesoría", "causa": "Liquidación de Ingresos Brutos por ventas por región", "efecto": "Pérdidas económicas", "control": "Ventas informa nuevos Clientes. Administración verifica inscripción en convenio multilateral (ML)", "p": 2, "i": 4, "control_prop": "", "tratamiento": "Aceptar el riesgo", "responsable": "Ventas / Administración", "plazo": "", "p_res": 2, "i_res": 4, "status": "En proceso", "origen": "Interno (INT)", "contexto": "", "contexto_desc": "", "parte": ""}, {"id": "R2", "proceso": "RR.HH", "riesgo": "Errores / Desmotivación", "causa": "Capacitación", "efecto": "Improductividad", "control": "", "p": 3, "i": 4, "control_prop": "Otorgar valor a la capacitación integral, poniendo foco en desarrollar programas que motiven al personal.\nAcciones: Capacitación permanente", "tratamiento": "Reducir el riesgo (prob e imp)", "responsable": "DO / SGC", "plazo": "Inmediato", "p_res": 2, "i_res": 4, "status": "En proceso", "origen": "Partes interesadas + AMOFHIT", "contexto": "", "contexto_desc": "", "parte": "Personal"}, {"id": "R3", "proceso": "RR.HH", "riesgo": "Errores de interpretación", "causa": "Falta de políticas", "efecto": "Improductividad", "control": "Continuar con el sistema actual, con algunas precisiones", "p": 2, "i": 4, "control_prop": "", "tratamiento": "Aceptar el riesgo", "responsable": "", "plazo": "", "p_res": 2, "i_res": 4, "status": "En proceso", "origen": "AMOFHIT", "contexto": "", "contexto_desc": "", "parte": ""}, {"id": "R4", "proceso": "Compras Locales / Proveedores", "riesgo": "Demoras en cumplimiento de entregas (multas); compras con planos equivocados; entrega a clientes de elementos que no corresponden; demoras en entregas", "causa": "Demoras en requerimientos a proveedores; errores en requerimientos de compras locales; falta de seguimiento a requerimientos", "efecto": "Pérdidas económicas y de credibilidad", "control": "", "p": 3, "i": 8, "control_prop": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector.\nAcciones: 1- Capacitación intensiva (curso UTN). 2- Mantener fluida comunicación con proveedores. 3- Seguimiento de clientes críticos (cobran multas). 4- Ampliar plazo de entrega a 30/40 días f.f. 5- Mantener coordinación logística interna.", "tratamiento": "Reducir el riesgo (prob e imp)", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "p_res": 2, "i_res": 8, "status": "En proceso", "origen": "Auditoría IRAM + Partes interesadas + Observación interna + AMOFHIT", "contexto": "", "contexto_desc": "", "parte": "Proveedores"}, {"id": "R5", "proceso": "Servicios", "riesgo": "Parada de equipos por rotura de elementos; gastos de viaje y reparaciones; demoras en el servicio y en su inicio", "causa": "Planificación; inadecuada recepción y mantenimiento de EFA's", "efecto": "Pérdidas económicas y de credibilidad", "control": "", "p": 3, "i": 4, "control_prop": "Focalizar el desarrollo de servicios, teniendo en cuenta los riesgos que se puedan presentar.\nAcciones: 1- Utilizar el sistema de Proyectos para el control de los Servicios (Carpetas). 2- Capacitación en la recepción y mantenimiento de los equipos de alquiler.", "tratamiento": "Reducir el riesgo (prob)", "responsable": "Ingeniería / Depósito", "plazo": "Inmediato", "p_res": 2, "i_res": 4, "status": "En proceso", "origen": "Auditoría IRAM + Observación interna", "contexto": "", "contexto_desc": "", "parte": ""}, {"id": "R6", "proceso": "Ventas", "riesgo": "Desaprovechar oportunidades", "causa": "Falta de capacidad para investigar y desarrollar nuevos mercados", "efecto": "Falta de crecimiento", "control": "", "p": 3, "i": 4, "control_prop": "Estrategia DO: invertir en investigación de mercado y desarrollo de capacidades para entrar de manera efectiva en los sectores de Minería y Energía.\nAcciones: Reforzar plantel de Ventas", "tratamiento": "Reducir el riesgo (prob)", "responsable": "DA / DO / GC", "plazo": "Inmediato", "p_res": 2, "i_res": 4, "status": "En proceso", "origen": "FODA", "contexto": "D1", "contexto_desc": "D1: Desarrollo de nuevos mercados", "parte": "Ventas"}, {"id": "R7", "proceso": "Compras", "riesgo": "Falta de productos para la venta", "causa": "Dependencia de Proveedores", "efecto": "Pérdidas económicas", "control": "", "p": 3, "i": 8, "control_prop": "Estrategia DA: diversificar la base de proveedores y establecer acuerdos de colaboración estratégica con múltiples proveedores.\nAcciones: mejorar comunicación con proveedores estratégicos; búsqueda de proveedores alternativos; desarrollar proveedores externos", "tratamiento": "Reducir el riesgo (prob e imp)", "responsable": "DA / DO / GC / GI", "plazo": "Inmediato", "p_res": 2, "i_res": 8, "status": "En proceso", "origen": "FODA", "contexto": "D2", "contexto_desc": "D2: Dependencia de proveedores", "parte": "Proveedores"}, {"id": "R8", "proceso": "Administración / Ventas", "riesgo": "Pérdida de Clientes y Ventas", "causa": "Reducción de la demanda por retracción de la economía / suspensión de la obra pública", "efecto": "Pérdidas económicas", "control": "", "p": 4, "i": 8, "control_prop": "Estrategia DA: diversificar la oferta de productos y servicios hacia sectores como Minería y Energía, menos afectados por ciclos económicos adversos.\nAcciones: desarrollar sectores menos afectados (minería, energía, etc.)", "tratamiento": "Reducir el riesgo (prob e imp)", "responsable": "Ventas", "plazo": "Inmediato", "p_res": 3, "i_res": 8, "status": "En proceso", "origen": "FODA + PESTEL", "contexto": "A1, P4, P5", "contexto_desc": "A1: Reducción de la demanda por retracción económica | P4: Fuerte caída de la actividad industrial en diferentes ámbitos | P5: Suspensión de la obra pública / reducción de actividad de empresas clientes", "parte": "Administración / Ventas"}, {"id": "R9", "proceso": "Administración / Finanzas", "riesgo": "Pérdida de rentabilidad", "causa": "Atraso cambiario", "efecto": "Pérdidas económicas", "control": "", "p": 3, "i": 8, "control_prop": "Estrategia DA: implementar políticas de gestión de riesgos cambiarios y diversificación en las operaciones; negociar contratos a largo plazo en moneda local.\nAcciones: control de costos/gastos atados a inflación; seguimiento cotización dólar / IPC; controlar deudas en dólares", "tratamiento": "Reducir el riesgo (imp)", "responsable": "GC / DO", "plazo": "Permanente", "p_res": 2, "i_res": 8, "status": "En proceso", "origen": "FODA + PESTEL + AMOFHIT", "contexto": "A2, P2", "contexto_desc": "A2: Atraso cambiario | P2: Alcanzar superávit fiscal", "parte": "Administración"}, {"id": "R10", "proceso": "Ventas", "riesgo": "Pérdida de rentabilidad", "causa": "Pérdida de márgenes por presión de clientes", "efecto": "Pérdidas económicas", "control": "", "p": 3, "i": 4, "control_prop": "Estrategia FA: innovar continuamente en productos de alta calidad y servicios de valor agregado para justificar precios más altos.\nAcciones: negociación de contratos marco con ajustes trimestrales", "tratamiento": "Reducir el riesgo (imp)", "responsable": "DO / GC", "plazo": "Permanente", "p_res": 2, "i_res": 4, "status": "Pendiente", "origen": "FODA", "contexto": "A3", "contexto_desc": "A3: Pérdida de márgenes de rentabilidad por presión de Clientes", "parte": "Ventas"}, {"id": "R11", "proceso": "Ventas", "riesgo": "Pérdida de negocios / introducción de la competencia en clientes desarrollados", "causa": "Importación de productos terminados", "efecto": "Pérdidas económicas", "control": "", "p": 3, "i": 4, "control_prop": "Desarrollar negocios con proveedores externos.\nAcciones: 1- Monitorear mercado y detectar entrada de producto terminado. 2- Contactar proveedores potenciales", "tratamiento": "Reducir el riesgo (prob)", "responsable": "GC", "plazo": "Permanente", "p_res": 2, "i_res": 4, "status": "Pendiente", "origen": "FODA + PESTEL", "contexto": "A4, P6", "contexto_desc": "A4: Importación de productos terminados (competencia) | P6: Importaciones: liberación en algunos sectores para bajar precios de mercado", "parte": "Ventas"}, {"id": "R12", "proceso": "Depósito", "riesgo": "Accidentes de personal nuevo", "causa": "Riesgos para la salud de los trabajadores", "efecto": "Daños materiales y personales", "control": "", "p": 3, "i": 8, "control_prop": "Implementar acciones efectivas de prevención y seguridad.\nAcciones: evaluación de riesgos iniciales; formación y capacitación; uso de EPP; mantenimiento preventivo; organización del espacio de trabajo; gestión de sustancias peligrosas; cultura de seguridad; auditorías periódicas; comunicación; respuesta a emergencias", "tratamiento": "Reducir el riesgo (prob e imp)", "responsable": "DO", "plazo": "Permanente", "p_res": 2, "i_res": 8, "status": "En proceso", "origen": "Interno (INT)", "contexto": "", "contexto_desc": "", "parte": "Personal"}, {"id": "R13", "proceso": "RR.HH", "riesgo": "Ineficiencia", "causa": "Reducción de la jornada laboral", "efecto": "", "control": "Optimizar la eficiencia operativa y reestructurar horarios de trabajo para maximizar la productividad durante las horas reducidas. Ofrecer flexibilidad laboral y programas de desarrollo profesional.", "p": 2, "i": 4, "control_prop": "", "tratamiento": "Aceptar el riesgo", "responsable": "DA", "plazo": "Inmediato", "p_res": 2, "i_res": 4, "status": "En proceso", "origen": "PESTEL", "contexto": "P8", "contexto_desc": "P8: Reducción de la jornada laboral", "parte": ""}, {"id": "R14", "proceso": "Social / RR.HH", "riesgo": "Problemas de asistencia / servicios / expedientes", "causa": "Cortes de calle por reclamos sociales", "efecto": "Improductividad", "control": "Coordinar con RR.HH la asistencia o home-office del personal para minimizar el impacto de los cortes de calle. Explorar alternativas de distribución y logística.", "p": 3, "i": 4, "control_prop": "", "tratamiento": "Aceptar el riesgo", "responsable": "DA", "plazo": "Inmediato", "p_res": 3, "i_res": 4, "status": "En proceso", "origen": "PESTEL", "contexto": "P9", "contexto_desc": "P9: Reclamos de distintos sectores / cortes de calles", "parte": "Sociedad"}, {"id": "R15", "proceso": "Depósito", "riesgo": "Tormentas / inundaciones", "causa": "Cambio climático", "efecto": "Daños materiales / demoras en entregas", "control": "", "p": 3, "i": 4, "control_prop": "Desarrollar planes de contingencia y sistemas de alerta temprana.\nAcciones: reubicación de elementos en Depósito", "tratamiento": "Reducir el riesgo (imp)", "responsable": "DO", "plazo": "Permanente", "p_res": 2, "i_res": 4, "status": "Pendiente", "origen": "PESTEL + Observación interna", "contexto": "P14", "contexto_desc": "P14: Cambio Climático (tormentas / inundaciones)", "parte": "Sociedad"}], "O": [{"id": "O1", "proceso": "RR.HH", "oportunidad": "Mejorar Eficiencia", "efecto": "", "v": 2, "f": 2, "plan": "Otorgar valor a la capacitación integral, poniendo foco en desarrollar programas que motiven al personal.\nAcciones: Capacitación permanente", "responsable": "DO / SGC", "plazo": "Inmediato", "status": "En proceso", "origen": "Partes interesadas + AMOFHIT", "contexto": "", "contexto_desc": "", "parte": "Personal"}, {"id": "O2", "proceso": "Compras Locales / Proveedores", "oportunidad": "Mejorar gestión integral de Compras", "efecto": "", "v": 2, "f": 3, "plan": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector.\nAcciones: capacitación intensiva (curso UTN); mantener fluida comunicación con proveedores; seguimiento de clientes críticos; ampliar plazo de entrega a 30/40 días f.f.; coordinación logística interna", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "status": "En proceso", "origen": "Auditoría IRAM + Partes interesadas + Observación interna + AMOFHIT", "contexto": "", "contexto_desc": "", "parte": "Proveedores"}, {"id": "O3", "proceso": "Tecnológico", "oportunidad": "Mejorar calidad y competitividad", "efecto": "Mayores oportunidades de negocio", "v": 2, "f": 2, "plan": "Analizar y reforzar la estructura de Ingeniería.\nAcciones: incorporar recurso capacitado; analizar proceso de desarrollo de proyectos y redefinir tareas", "responsable": "Ingeniería / Ventas", "plazo": "Inmediato", "status": "Pendiente", "origen": "AMOFHIT", "contexto": "", "contexto_desc": "", "parte": ""}, {"id": "O4", "proceso": "RR.HH", "oportunidad": "Ahorro de Costos", "efecto": "", "v": 1, "f": 2, "plan": "Optimizar la eficiencia operativa y reestructurar horarios de trabajo para maximizar la productividad durante las horas reducidas. Ofrecer flexibilidad laboral y programas de desarrollo profesional.\nAcciones: analizar alternativas para el futuro", "responsable": "DA", "plazo": "Inmediato", "status": "En proceso", "origen": "PESTEL", "contexto": "P8", "contexto_desc": "P8: Reducción de la jornada laboral", "parte": ""}, {"id": "O5", "proceso": "Ventas", "oportunidad": "Desarrollo de nuevos Clientes", "efecto": "Nuevas oportunidades de negocio", "v": 2, "f": 2, "plan": "Estrategia FO/DO: utilizar el reconocimiento de marca y desarrollar capacidades para entrar en los sectores de Minería y Energía.\nAcciones: listar y visitar empresas de minería y energía", "responsable": "DO / GC", "plazo": "Inmediato", "status": "En proceso", "origen": "FODA + PESTEL", "contexto": "O1, P10, P11", "contexto_desc": "O1: Desarrollo de sectores: Minería / Energía | P10: Desarrollo de la minería | P11: Generación de energía", "parte": "Ventas"}, {"id": "O6", "proceso": "Ventas", "oportunidad": "Sustitución de productos importados", "efecto": "Nuevas oportunidades de negocio", "v": 2, "f": 2, "plan": "Estrategia FO: aprovechar la buena relación con proveedores y establecer alianzas estratégicas para desarrollar productos equivalentes.\nAcciones: pronta respuesta ante consultas de clientes; desarrollar equivalentes de fabricación local", "responsable": "GC / VT", "plazo": "Permanente", "status": "En proceso", "origen": "FODA", "contexto": "O2", "contexto_desc": "O2: Seguir ofreciendo elementos equivalentes (Hydac / Pall / etc.)", "parte": "Ventas"}, {"id": "O7", "proceso": "Ventas", "oportunidad": "Incrementar servicios", "efecto": "Nuevas oportunidades de negocio", "v": 2, "f": 2, "plan": "Estrategia FA: expandir los servicios de filtración y filtros para aumentar la fidelización de clientes actuales.\nAcciones: preparar procesos de servicios; capacitar a los técnicos; desarrollar nuevos equipos", "responsable": "GC / Ingeniería", "plazo": "Mediano plazo", "status": "En proceso", "origen": "FODA", "contexto": "O3", "contexto_desc": "O3: Incrementar servicios de filtración / filtros", "parte": "Ventas"}, {"id": "O8", "proceso": "Ventas", "oportunidad": "Desarrollo de nuevos Clientes", "efecto": "Nuevas oportunidades de negocio", "v": 2, "f": 2, "plan": "Estrategia FA: fortalecer alianzas estratégicas con proveedores clave para desarrollar el sector representadas (Fluitec / IRCO).\nAcciones: preparar plan IRCO / Fluitec", "responsable": "GC", "plazo": "Mediano plazo", "status": "En proceso", "origen": "FODA", "contexto": "O4", "contexto_desc": "O4: Desarrollar sector representadas (Fluitec / IRCO)", "parte": "Representadas"}, {"id": "O9", "proceso": "Ventas", "oportunidad": "Incremento del uso de filtros de combustible", "efecto": "Nuevas oportunidades de negocio", "v": 2, "f": 2, "plan": "Estrategia FO: detectar necesidades de reemplazo de gas por combustibles líquidos en empresas de energía.\nAcciones: listado de empresas de energía que puedan sustituir el gas y ofrecer filtros/equipos de filtración", "responsable": "GC", "plazo": "Permanente", "status": "En proceso", "origen": "PESTEL", "contexto": "P12", "contexto_desc": "P12: Menor disponibilidad y aumento del costo del gas", "parte": "Ventas"}, {"id": "O10", "proceso": "Oficinas", "oportunidad": "Reducción del consumo de papel", "efecto": "Ahorros y protección del medio ambiente", "v": 2, "f": 2, "plan": "Digitalizar procesos internos y promover el uso de tecnologías digitales.\nAcciones: concientizar sobre cuidado del medio ambiente; modificar procesos para reducir consumo de papel; incorporación 3S", "responsable": "Todos", "plazo": "Permanente", "status": "En proceso", "origen": "PESTEL", "contexto": "P13", "contexto_desc": "P13: Cuidado del Medio Ambiente", "parte": "Sociedad"}, {"id": "O11", "proceso": "Empresa", "oportunidad": "Productividad", "efecto": "Ahorro de Costos", "v": 2, "f": 2, "plan": "Integrar inteligencia artificial en procesos clave para mejorar la eficiencia operativa y la toma de decisiones.\nAcciones: investigar oportunidades", "responsable": "GC", "plazo": "Permanente", "status": "En proceso", "origen": "PESTEL", "contexto": "P15", "contexto_desc": "P15: Desarrollo de la IA", "parte": ""}], "A": [{"ref": "R1", "tipo": "Riesgo", "descripcion": "Monitorear el riesgo aceptado manteniendo el control existente: Ventas informa nuevos Clientes. Administración verifica inscripción en convenio multilateral (ML)", "estrategia": "", "responsable": "Ventas / Administración", "plazo": "", "estado": "En proceso", "id": "A01"}, {"ref": "R2", "tipo": "Riesgo", "descripcion": "Capacitación permanente", "estrategia": "Otorgar valor a la capacitación integral, poniendo foco en desarrollar programas que motiven al personal", "responsable": "DO / SGC", "plazo": "Inmediato", "estado": "En proceso", "id": "A02"}, {"ref": "R3", "tipo": "Riesgo", "descripcion": "Monitorear el riesgo aceptado manteniendo el control existente: Continuar con el sistema actual, con algunas precisiones", "estrategia": "", "responsable": "", "plazo": "", "estado": "En proceso", "id": "A03"}, {"ref": "R4", "tipo": "Riesgo", "descripcion": "Capacitación intensiva (curso UTN)", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A04"}, {"ref": "R4", "tipo": "Riesgo", "descripcion": "Mantener fluida comunicación con proveedores", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A05"}, {"ref": "R4", "tipo": "Riesgo", "descripcion": "Seguimiento de clientes críticos (cobran multas)", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A06"}, {"ref": "R4", "tipo": "Riesgo", "descripcion": "Ampliar plazo de entrega a 30/40 días f.f", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A07"}, {"ref": "R4", "tipo": "Riesgo", "descripcion": "Mantener coordinación logística interna", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A08"}, {"ref": "R5", "tipo": "Riesgo", "descripcion": "Utilizar el sistema de Proyectos para el control de los Servicios (Carpetas)", "estrategia": "Focalizar el desarrollo de servicios, teniendo en cuenta los riesgos que se puedan presentar", "responsable": "Ingeniería / Depósito", "plazo": "Inmediato", "estado": "En proceso", "id": "A09"}, {"ref": "R5", "tipo": "Riesgo", "descripcion": "Capacitación en la recepción y mantenimiento de los equipos de alquiler", "estrategia": "Focalizar el desarrollo de servicios, teniendo en cuenta los riesgos que se puedan presentar", "responsable": "Ingeniería / Depósito", "plazo": "Inmediato", "estado": "En proceso", "id": "A10"}, {"ref": "R6", "tipo": "Riesgo", "descripcion": "Reforzar plantel de Ventas", "estrategia": "Estrategia DO: invertir en investigación de mercado y desarrollo de capacidades para entrar de manera efectiva en los sectores de Minería y Energía", "responsable": "DA / DO / GC", "plazo": "Inmediato", "estado": "En proceso", "id": "A11"}, {"ref": "R7", "tipo": "Riesgo", "descripcion": "Mejorar comunicación con proveedores estratégicos", "estrategia": "Estrategia DA: diversificar la base de proveedores y establecer acuerdos de colaboración estratégica con múltiples proveedores", "responsable": "DA / DO / GC / GI", "plazo": "Inmediato", "estado": "En proceso", "id": "A12"}, {"ref": "R7", "tipo": "Riesgo", "descripcion": "Búsqueda de proveedores alternativos", "estrategia": "Estrategia DA: diversificar la base de proveedores y establecer acuerdos de colaboración estratégica con múltiples proveedores", "responsable": "DA / DO / GC / GI", "plazo": "Inmediato", "estado": "En proceso", "id": "A13"}, {"ref": "R7", "tipo": "Riesgo", "descripcion": "Desarrollar proveedores externos", "estrategia": "Estrategia DA: diversificar la base de proveedores y establecer acuerdos de colaboración estratégica con múltiples proveedores", "responsable": "DA / DO / GC / GI", "plazo": "Inmediato", "estado": "En proceso", "id": "A14"}, {"ref": "R8", "tipo": "Riesgo", "descripcion": "Desarrollar sectores menos afectados (minería, energía, etc.)", "estrategia": "Estrategia DA: diversificar la oferta de productos y servicios hacia sectores como Minería y Energía, menos afectados por ciclos económicos adversos", "responsable": "Ventas", "plazo": "Inmediato", "estado": "En proceso", "id": "A15"}, {"ref": "R9", "tipo": "Riesgo", "descripcion": "Control de costos/gastos atados a inflación", "estrategia": "Estrategia DA: implementar políticas de gestión de riesgos cambiarios y diversificación en las operaciones; negociar contratos a largo plazo en moneda local", "responsable": "GC / DO", "plazo": "Permanente", "estado": "En proceso", "id": "A16"}, {"ref": "R9", "tipo": "Riesgo", "descripcion": "Seguimiento cotización dólar / IPC", "estrategia": "Estrategia DA: implementar políticas de gestión de riesgos cambiarios y diversificación en las operaciones; negociar contratos a largo plazo en moneda local", "responsable": "GC / DO", "plazo": "Permanente", "estado": "En proceso", "id": "A17"}, {"ref": "R9", "tipo": "Riesgo", "descripcion": "Controlar deudas en dólares", "estrategia": "Estrategia DA: implementar políticas de gestión de riesgos cambiarios y diversificación en las operaciones; negociar contratos a largo plazo en moneda local", "responsable": "GC / DO", "plazo": "Permanente", "estado": "En proceso", "id": "A18"}, {"ref": "R10", "tipo": "Riesgo", "descripcion": "Negociación de contratos marco con ajustes trimestrales", "estrategia": "Estrategia FA: innovar continuamente en productos de alta calidad y servicios de valor agregado para justificar precios más altos", "responsable": "DO / GC", "plazo": "Permanente", "estado": "Pendiente", "id": "A19"}, {"ref": "R11", "tipo": "Riesgo", "descripcion": "Monitorear mercado y detectar entrada de producto terminado", "estrategia": "Desarrollar negocios con proveedores externos", "responsable": "GC", "plazo": "Permanente", "estado": "Pendiente", "id": "A20"}, {"ref": "R11", "tipo": "Riesgo", "descripcion": "Contactar proveedores potenciales", "estrategia": "Desarrollar negocios con proveedores externos", "responsable": "GC", "plazo": "Permanente", "estado": "Pendiente", "id": "A21"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Evaluación de riesgos iniciales", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A22"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Formación y capacitación", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A23"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Uso de EPP", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A24"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Mantenimiento preventivo", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A25"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Organización del espacio de trabajo", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A26"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Gestión de sustancias peligrosas", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A27"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Cultura de seguridad", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A28"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Auditorías periódicas", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A29"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Comunicación", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A30"}, {"ref": "R12", "tipo": "Riesgo", "descripcion": "Respuesta a emergencias", "estrategia": "Implementar acciones efectivas de prevención y seguridad", "responsable": "DO", "plazo": "Permanente", "estado": "En proceso", "id": "A31"}, {"ref": "R13", "tipo": "Riesgo", "descripcion": "Monitorear el riesgo aceptado manteniendo el control existente: Optimizar la eficiencia operativa y reestructurar horarios de trabajo para maximizar la productividad durante las horas reducidas. Ofrecer flexibilidad laboral y programas de desarrollo profesional.", "estrategia": "", "responsable": "DA", "plazo": "Inmediato", "estado": "En proceso", "id": "A32"}, {"ref": "R14", "tipo": "Riesgo", "descripcion": "Monitorear el riesgo aceptado manteniendo el control existente: Coordinar con RR.HH la asistencia o home-office del personal para minimizar el impacto de los cortes de calle. Explorar alternativas de distribución y logística.", "estrategia": "", "responsable": "DA", "plazo": "Inmediato", "estado": "En proceso", "id": "A33"}, {"ref": "R15", "tipo": "Riesgo", "descripcion": "Reubicación de elementos en Depósito", "estrategia": "Desarrollar planes de contingencia y sistemas de alerta temprana", "responsable": "DO", "plazo": "Permanente", "estado": "Pendiente", "id": "A34"}, {"ref": "O1", "tipo": "Oportunidad", "descripcion": "Capacitación permanente", "estrategia": "Otorgar valor a la capacitación integral, poniendo foco en desarrollar programas que motiven al personal", "responsable": "DO / SGC", "plazo": "Inmediato", "estado": "En proceso", "id": "A35"}, {"ref": "O2", "tipo": "Oportunidad", "descripcion": "Capacitación intensiva (curso UTN)", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A36"}, {"ref": "O2", "tipo": "Oportunidad", "descripcion": "Mantener fluida comunicación con proveedores", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A37"}, {"ref": "O2", "tipo": "Oportunidad", "descripcion": "Seguimiento de clientes críticos", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A38"}, {"ref": "O2", "tipo": "Oportunidad", "descripcion": "Ampliar plazo de entrega a 30/40 días f.f", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A39"}, {"ref": "O2", "tipo": "Oportunidad", "descripcion": "Coordinación logística interna", "estrategia": "Desarrollar gestión integral de compras, revisando la estructura y capacitando al personal del sector", "responsable": "Ingeniería / DO", "plazo": "Inmediato", "estado": "En proceso", "id": "A40"}, {"ref": "O3", "tipo": "Oportunidad", "descripcion": "Incorporar recurso capacitado", "estrategia": "Analizar y reforzar la estructura de Ingeniería", "responsable": "Ingeniería / Ventas", "plazo": "Inmediato", "estado": "Pendiente", "id": "A41"}, {"ref": "O3", "tipo": "Oportunidad", "descripcion": "Analizar proceso de desarrollo de proyectos y redefinir tareas", "estrategia": "Analizar y reforzar la estructura de Ingeniería", "responsable": "Ingeniería / Ventas", "plazo": "Inmediato", "estado": "Pendiente", "id": "A42"}, {"ref": "O4", "tipo": "Oportunidad", "descripcion": "Analizar alternativas para el futuro", "estrategia": "Optimizar la eficiencia operativa y reestructurar horarios de trabajo para maximizar la productividad durante las horas reducidas. Ofrecer flexibilidad laboral y programas de desarrollo profesional", "responsable": "DA", "plazo": "Inmediato", "estado": "En proceso", "id": "A43"}, {"ref": "O5", "tipo": "Oportunidad", "descripcion": "Listar y visitar empresas de minería y energía", "estrategia": "Estrategia FO/DO: utilizar el reconocimiento de marca y desarrollar capacidades para entrar en los sectores de Minería y Energía", "responsable": "DO / GC", "plazo": "Inmediato", "estado": "En proceso", "id": "A44"}, {"ref": "O6", "tipo": "Oportunidad", "descripcion": "Pronta respuesta ante consultas de clientes", "estrategia": "Estrategia FO: aprovechar la buena relación con proveedores y establecer alianzas estratégicas para desarrollar productos equivalentes", "responsable": "GC / VT", "plazo": "Permanente", "estado": "En proceso", "id": "A45"}, {"ref": "O6", "tipo": "Oportunidad", "descripcion": "Desarrollar equivalentes de fabricación local", "estrategia": "Estrategia FO: aprovechar la buena relación con proveedores y establecer alianzas estratégicas para desarrollar productos equivalentes", "responsable": "GC / VT", "plazo": "Permanente", "estado": "En proceso", "id": "A46"}, {"ref": "O7", "tipo": "Oportunidad", "descripcion": "Preparar procesos de servicios", "estrategia": "Estrategia FA: expandir los servicios de filtración y filtros para aumentar la fidelización de clientes actuales", "responsable": "GC / Ingeniería", "plazo": "Mediano plazo", "estado": "En proceso", "id": "A47"}, {"ref": "O7", "tipo": "Oportunidad", "descripcion": "Capacitar a los técnicos", "estrategia": "Estrategia FA: expandir los servicios de filtración y filtros para aumentar la fidelización de clientes actuales", "responsable": "GC / Ingeniería", "plazo": "Mediano plazo", "estado": "En proceso", "id": "A48"}, {"ref": "O7", "tipo": "Oportunidad", "descripcion": "Desarrollar nuevos equipos", "estrategia": "Estrategia FA: expandir los servicios de filtración y filtros para aumentar la fidelización de clientes actuales", "responsable": "GC / Ingeniería", "plazo": "Mediano plazo", "estado": "En proceso", "id": "A49"}, {"ref": "O8", "tipo": "Oportunidad", "descripcion": "Preparar plan IRCO / Fluitec", "estrategia": "Estrategia FA: fortalecer alianzas estratégicas con proveedores clave para desarrollar el sector representadas (Fluitec / IRCO)", "responsable": "GC", "plazo": "Mediano plazo", "estado": "En proceso", "id": "A50"}, {"ref": "O9", "tipo": "Oportunidad", "descripcion": "Listado de empresas de energía que puedan sustituir el gas y ofrecer filtros/equipos de filtración", "estrategia": "Estrategia FO: detectar necesidades de reemplazo de gas por combustibles líquidos en empresas de energía", "responsable": "GC", "plazo": "Permanente", "estado": "En proceso", "id": "A51"}, {"ref": "O10", "tipo": "Oportunidad", "descripcion": "Concientizar sobre cuidado del medio ambiente", "estrategia": "Digitalizar procesos internos y promover el uso de tecnologías digitales", "responsable": "Todos", "plazo": "Permanente", "estado": "En proceso", "id": "A52"}, {"ref": "O10", "tipo": "Oportunidad", "descripcion": "Modificar procesos para reducir consumo de papel", "estrategia": "Digitalizar procesos internos y promover el uso de tecnologías digitales", "responsable": "Todos", "plazo": "Permanente", "estado": "En proceso", "id": "A53"}, {"ref": "O10", "tipo": "Oportunidad", "descripcion": "Incorporación 3S", "estrategia": "Digitalizar procesos internos y promover el uso de tecnologías digitales", "responsable": "Todos", "plazo": "Permanente", "estado": "En proceso", "id": "A54"}, {"ref": "O11", "tipo": "Oportunidad", "descripcion": "Investigar oportunidades", "estrategia": "Integrar inteligencia artificial en procesos clave para mejorar la eficiencia operativa y la toma de decisiones", "responsable": "GC", "plazo": "Permanente", "estado": "En proceso", "id": "A55"}]};
+
+const roHoy = ()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const roEsc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const roF = v=>{ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]}`:''; };
+const lbl = (arr,v)=>{ const x=arr.find(a=>a[0]==v); return x?x[1]:'—'; };
+function nivelR(pxi){ pxi=+pxi; if(!pxi) return ''; return pxi<=4?'Bajo':pxi<=12?'Moderado':pxi<=24?'Alto':'Extremo'; }
+function nivelO(vxf){ vxf=+vxf; if(!vxf) return ''; return vxf<=2?'Baja':vxf<=4?'Media':'Alta'; }
+const chipR = pxi=>{ const n=nivelR(pxi); return n?`<span class="niv ${n}">${pxi} · ${n}</span>`:'<span class="pill na">—</span>'; };
+const chipO = vxf=>{ const n=nivelO(vxf); return n?`<span class="niv O${n}">${vxf} · ${n}</span>`:'<span class="pill na">—</span>'; };
+
+function roSeed(){
+  const s = JSON.parse(JSON.stringify(RO_SEED));
+  s.A.forEach(a=>{
+    const r = s.R.find(x=>x.id===a.ref), o = s.O.find(x=>x.id===a.ref);
+    a.proceso = (r||o).proceso; a.recursos=''; a.inicio=''; a.limite=''; a.avance = a.estado==='Terminado'?100:''; a.estado = a.estado==='Terminado'?'Terminada':(a.estado||'Pendiente');
+    if (r){ const ini=r.p*r.i, obj=(r.p_res*r.i_res)||ini;
+      a.criterio = /^Aceptar/.test(r.tratamiento) ? `El riesgo se mantiene en nivel ${nivelR(ini)} o menor (P×I ≤ ${ini}) y no se registran incidentes asociados.` : `Llevar el riesgo de ${nivelR(ini)} (P×I ${ini}) a ${nivelR(obj)} (P×I ≤ ${obj}).`; }
+    else a.criterio = '';
+    a.indicador = RO_IND_SUG[a.ref]||''; a.fecha_eval=''; a.eficacia=''; a.fecha_ef=''; a.evidencia=''; a.evaluo=''; a.p_post=''; a.i_post='';
+    delete a.plazo_; });
+  s.O.forEach(o=>o.beneficio='');
+  return {riesgos:s.R, oport:s.O, acciones:s.A, seg:[]};
+}
+let RO = (()=>{ try{ return JSON.parse(localStorage.getItem('oe2_ro')||'null'); }catch(e){ return null; } })() || roSeed();
+let RO_VISTA = 'resumen', RO_HEAT = 'ini', roCharts = {};
+function roSaveLocal(){ try{ localStorage.setItem('oe2_ro', JSON.stringify(RO)); }catch(e){} }
+async function roPush(){
+  roSaveLocal();
+  try{
+    const r = await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'saveRO', riesgos:RO.riesgos, oportunidades:RO.oport, acciones:RO.acciones, seguimiento:RO.seg})});
+    const j = await r.json().catch(()=>({ok:true}));
+    if (j && j.ok===false) throw new Error(j.error);
+    setStatus('✓ Guardado en Google Sheets',true);
+  }catch(e){ setStatus('Guardado local — no se pudo sincronizar',false); }
+}
+
+// ── helpers de dominio ──
+const accDe = ref => RO.acciones.filter(a=>a.ref===ref);
+const segDe = id => RO.seg.filter(s=>s.accion_id===id).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+function estadoAcc(a){ if (a.estado==='Terminada') return 'Terminada'; if (a.limite && a.limite<roHoy()) return 'Vencida'; return a.estado||'Pendiente'; }
+function avanceAcc(a){ const s = segDe(a.id).filter(x=>x.avance!==''&&x.avance!=null); return s.length ? +s[s.length-1].avance : (a.estado==='Terminada'?100:(+a.avance||0)); }
+function efVencida(a){ return !a.eficacia && a.fecha_eval && a.fecha_eval<roHoy(); }
+function pillEst(e){ const c={Terminada:'ok','En proceso':'warn',Pendiente:'na',Vencida:'bad'}[e]||'na'; return `<span class="pill ${c}">${e}</span>`; }
+function pillEf(a){ return a.eficacia==='Eficaz'?'<span class="pill ok">Eficaz</span>':a.eficacia==='No eficaz'?'<span class="pill bad">No eficaz</span>':efVencida(a)?'<span class="pill bad">Evaluación vencida</span>':'<span class="pill na">Pendiente</span>'; }
+function resumenPlan(ref){
+  const ac = accDe(ref); if (!ac.length) return '<span class="pill bad">Sin plan de acción</span>';
+  const t = ac.filter(a=>estadoAcc(a)==='Terminada').length, v = ac.filter(a=>estadoAcc(a)==='Vencida').length;
+  return `<a class="ro-link" style="cursor:pointer;color:var(--green);text-decoration:underline" onclick="roFiltrarPlan('${ref}')">${ac.length} acción${ac.length>1?'es':''}</a><div class="t2">${t} terminada${t===1?'':'s'}${v?` · <b style="color:var(--bad)">${v} vencida${v>1?'s':''}</b>`:''}</div>`;
+}
+function resumenEf(ref){
+  const ac = accDe(ref), ev = ac.filter(a=>a.eficacia), ok = ev.filter(a=>a.eficacia==='Eficaz').length;
+  if (!ac.length) return '—'; if (!ev.length) return '<span class="pill na">Sin evaluar</span>';
+  return `<span class="pill ${ok===ev.length?'ok':ok?'warn':'bad'}">${ok}/${ev.length} eficaces</span>`;
+}
+function indInfo(nombre){
+  if (!nombre) return '';
+  const ind = indicadores.find(i=>i.nombre===nombre); if (!ind) return roEsc(nombre);
+  const h = historial.filter(x=>x.nombre===nombre).sort((a,b)=>String(b.periodo).localeCompare(String(a.periodo)))[0];
+  if (!h) return roEsc(nombre)+' <span class="t2">(sin datos)</span>';
+  const est = getEstado(h.valor, ind.meta, ind.objetivo);
+  return `${roEsc(nombre)}<div class="t2">${h.periodo}: <b style="color:${estadoColor(est)}">${fmtVal(h.valor)}</b> (meta ${fmtVal(ind.meta)})</div>`;
+}
+function refTxt(ref){ const r = RO.riesgos.find(x=>x.id===ref) || RO.oport.find(x=>x.id===ref); return r ? (r.riesgo||r.oportunidad) : ''; }
+
+// ── navegación ──
+function roVista(v){
+  RO_VISTA = v;
+  document.querySelectorAll('.ro-btn').forEach(b=>b.classList.toggle('active', b.dataset.ro===v));
+  document.querySelectorAll('.ro-view').forEach(x=>x.classList.remove('active'));
+  document.getElementById('ro-'+v).classList.add('active');
+  renderRO();
+}
+function renderRO(){
+  roListas();
+  if (RO_VISTA==='resumen') renderROResumen();
+  if (RO_VISTA==='riesgos') renderRiesgos();
+  if (RO_VISTA==='oport') renderOport();
+  if (RO_VISTA==='plan') renderPlan();
+  if (RO_VISTA==='eficacia') renderEficacia();
+}
+function roListas(){
+  const procs = [...new Set([...RO.riesgos, ...RO.oport, ...RO.acciones].map(x=>x.proceso).filter(Boolean))].sort();
+  const resps = [...new Set([...RO.riesgos, ...RO.oport, ...RO.acciones].map(x=>x.responsable).filter(Boolean))].sort();
+  document.getElementById('ro-l-proc').innerHTML = procs.map(p=>`<option value="${roEsc(p)}">`).join('');
+  document.getElementById('ro-l-resp').innerHTML = resps.map(p=>`<option value="${roEsc(p)}">`).join('');
+  const fill = (id, items)=>{ const s = document.getElementById(id), cur = s.value; s.innerHTML = '<option value="">Todos</option>'+items.map(x=>`<option value="${roEsc(x[0])}">${roEsc(x[1])}</option>`).join(''); s.value = cur; };
+  fill('rf-proc', [...new Set(RO.riesgos.map(r=>r.proceso))].sort().map(p=>[p,p]));
+  fill('af-ref', [...RO.riesgos, ...RO.oport].map(x=>[x.id, x.id+' · '+(x.riesgo||x.oportunidad).slice(0,50)]));
+  fill('af-resp', resps.map(p=>[p,p]));
+}
+
+// ── RESUMEN ──
+function renderROResumen(){
+  const A = RO.acciones, est = A.map(estadoAcc);
+  const nIni = n=>RO.riesgos.filter(r=>nivelR(r.p*r.i)===n).length, nRes = n=>RO.riesgos.filter(r=>nivelR(r.p_res*r.i_res)===n).length;
+  const ev = A.filter(a=>a.eficacia), ef = ev.filter(a=>a.eficacia==='Eficaz').length;
+  const sinPlan = [...RO.riesgos, ...RO.oport].filter(x=>!accDe(x.id).length);
+  document.getElementById('ro-cards').innerHTML = `
+    <div class="sum-card ${nIni('Extremo')+nIni('Alto')?'warn':'ok'}"><div class="label">Riesgos identificados</div><div class="val">${RO.riesgos.length}</div><div class="label" style="margin:4px 0 0">${nIni('Extremo')} extremo · ${nIni('Alto')} altos</div></div>
+    <div class="sum-card ${nRes('Extremo')?'bad':nRes('Alto')?'warn':'ok'}"><div class="label">Residual alto / extremo</div><div class="val">${nRes('Alto')+nRes('Extremo')}</div><div class="label" style="margin:4px 0 0">después del tratamiento</div></div>
+    <div class="sum-card ok"><div class="label">Oportunidades</div><div class="val">${RO.oport.length}</div><div class="label" style="margin:4px 0 0">${RO.oport.filter(o=>nivelO(o.v*o.f)==='Alta').length} de nivel alto</div></div>
+    <div class="sum-card ${sinPlan.length?'bad':'ok'}"><div class="label">Acciones planificadas</div><div class="val">${A.length}</div><div class="label" style="margin:4px 0 0">${sinPlan.length} R/O sin plan</div></div>
+    <div class="sum-card ${est.includes('Vencida')?'bad':'ok'}"><div class="label">Acciones vencidas</div><div class="val">${est.filter(e=>e==='Vencida').length}</div><div class="label" style="margin:4px 0 0">${est.filter(e=>e==='Terminada').length} terminadas</div></div>
+    <div class="sum-card ${!ev.length?'na':ef===ev.length?'ok':'warn'}"><div class="label">Eficacia de acciones</div><div class="val">${ev.length?Math.round(ef/ev.length*100)+'%':'—'}</div><div class="label" style="margin:4px 0 0">${ev.length} de ${A.length} evaluadas</div></div>`;
+  roHeat(RO_HEAT, true); renderHeatO();
+  if (roCharts.estado) roCharts.estado.destroy();
+  const E = ['Pendiente','En proceso','Vencida','Terminada'];
+  roCharts.estado = new Chart(document.getElementById('ro-ch-estado'), {type:'bar', data:{labels:E, datasets:[{data:E.map(e=>est.filter(x=>x===e).length), backgroundColor:['#BDBDB6','#C47C00','#C0392B','#2E7D5E'], borderRadius:5}]}, options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
+  // alertas
+  const al = [];
+  sinPlan.forEach(x=>al.push(['bad', `<b>${x.id}</b> no tiene plan de acción (6.1.1). <a onclick="roAccion(null,'${x.id}')">Crear acción</a>`]));
+  const venc = A.filter(a=>estadoAcc(a)==='Vencida'); if (venc.length) al.push(['bad', `${venc.length} acción(es) con fecha límite vencida: ${venc.map(a=>`<a onclick="roAccion('${a.id}')">${a.id}</a>`).join(', ')}`]);
+  const evv = A.filter(efVencida); if (evv.length) al.push(['bad', `${evv.length} evaluación(es) de eficacia vencidas: ${evv.map(a=>`<a onclick="roAccion('${a.id}')">${a.id}</a>`).join(', ')}`]);
+  const nof = A.filter(a=>a.eficacia==='No eficaz' && !A.some(b=>b.ref===a.ref && b.id!==a.id && !b.eficacia && estadoAcc(b)!=='Terminada'));
+  if (nof.length) al.push(['bad', `${nof.length} acción(es) no eficaces sin una nueva acción abierta: ${nof.map(a=>`<a onclick="roAccion(null,'${a.ref}')">${a.ref}</a>`).join(', ')}`]);
+  const sinF = A.filter(a=>!a.limite && estadoAcc(a)!=='Terminada'); if (sinF.length) al.push(['warn', `${sinF.length} acción(es) sin fecha límite (la matriz dice "Inmediato", "Permanente" o "Mediano plazo"). Definir fecha para poder hacer el seguimiento.`]);
+  const sinC = A.filter(a=>!a.criterio); if (sinC.length) al.push(['warn', `${sinC.length} acción(es) sin criterio de eficacia definido: ${sinC.slice(0,12).map(a=>`<a onclick="roAccion('${a.id}')">${a.id}</a>`).join(', ')}${sinC.length>12?'…':''}`]);
+  const sinE = A.filter(a=>!a.fecha_eval && !a.eficacia); if (sinE.length) al.push(['warn', `${sinE.length} acción(es) sin fecha prevista de evaluación de eficacia.`]);
+  const ext = RO.riesgos.filter(r=>['Alto','Extremo'].includes(nivelR(r.p_res*r.i_res))); if (ext.length) al.push(['warn', `Riesgos que siguen en nivel Alto/Extremo después del tratamiento: ${ext.map(r=>r.id).join(', ')}. Revisar en la revisión por la dirección (9.3).`]);
+  if (!al.length) al.push(['ok','Sin alertas: todos los riesgos y oportunidades tienen plan, fechas y criterio de eficacia.']);
+  document.getElementById('ro-alertas').innerHTML = al.map(a=>`<div class="ro-alert ${a[0]}">${a[1]}</div>`).join('');
+}
+function roHeat(modo, silent){
+  RO_HEAT = modo; document.getElementById('hm-ini').classList.toggle('on', modo==='ini'); document.getElementById('hm-res').classList.toggle('on', modo==='res');
+  const P = [...RO_P].reverse(), cell = {};
+  RO.riesgos.forEach(r=>{ const p = modo==='ini'?r.p:r.p_res, i = modo==='ini'?r.i:r.i_res; if (!p||!i) return; (cell[p+'_'+i]=cell[p+'_'+i]||[]).push(r.id); });
+  const col = {Bajo:'#92D050',Moderado:'#FFE45C',Alto:'#FFB547',Extremo:'#E53935'};
+  let h = `<div class="ro-heat" style="grid-template-columns:70px repeat(5,1fr)">`;
+  P.forEach(([p,pl])=>{ h += `<div class="h">${pl}</div>` + RO_I.map(([i])=>`<div class="c" style="background:${col[nivelR(p*i)]}">${(cell[p+'_'+i]||[]).map(id=>`<b onclick="roEditar('R','${id}')">${id}</b>`).join('')}</div>`).join(''); });
+  h += `<div></div>` + RO_I.map(([,il])=>`<div class="h">${il}</div>`).join('') + `</div><div class="ro-hint" style="text-align:center;margin-top:4px">Probabilidad ↑ · Impacto →</div>`;
+  document.getElementById('ro-heat').innerHTML = h;
+}
+function renderHeatO(){
+  const cell = {}; RO.oport.forEach(o=>{ if (o.v&&o.f) (cell[o.v+'_'+o.f]=cell[o.v+'_'+o.f]||[]).push(o.id); });
+  const col = {Baja:'#E8E8E4',Media:'#CFE8F7',Alta:'#7CC4A2'};
+  let h = `<div class="ro-heat" style="grid-template-columns:70px repeat(3,1fr)">`;
+  [...RO_V].reverse().forEach(([v,vl])=>{ h += `<div class="h">${vl}</div>` + RO_V.map(([f])=>`<div class="c" style="background:${col[nivelO(v*f)]}">${(cell[v+'_'+f]||[]).map(id=>`<b onclick="roEditar('O','${id}')">${id}</b>`).join('')}</div>`).join(''); });
+  h += `<div></div>` + RO_V.map(([,fl])=>`<div class="h">${fl}</div>`).join('') + `</div><div class="ro-hint" style="text-align:center;margin-top:4px">Viabilidad ↑ · Factibilidad →</div>`;
+  document.getElementById('ro-heat-o').innerHTML = h;
+}
+
+// ── MATRICES ──
+function origenTxt(x){ return `${roEsc(x.origen||'—')}${x.contexto||x.contexto_desc?`<div class="t2">${roEsc((x.contexto_desc||x.contexto).slice(0,110))}</div>`:''}${x.parte?`<div class="t2">PI: ${roEsc(x.parte)}</div>`:''}`; }
+function renderRiesgos(){
+  const fp = document.getElementById('rf-proc').value, fn = document.getElementById('rf-niv').value;
+  const rows = RO.riesgos.filter(r=>(!fp||r.proceso===fp) && (!fn||('Riesgo '+nivelR(r.p_res*r.i_res))===fn));
+  document.getElementById('ro-tb-r').innerHTML = rows.map(r=>`<tr>
+    <td><b>${r.id}</b></td><td>${roEsc(r.proceso)}</td>
+    <td><div class="t1">${roEsc(r.riesgo)}</div><div class="t2"><b>Causa:</b> ${roEsc(r.causa)||'—'} · <b>Efecto:</b> ${roEsc(r.efecto)||'—'}</div>${r.control?`<div class="t2"><b>Control existente:</b> ${roEsc(r.control)}</div>`:''}</td>
+    <td>${origenTxt(r)}</td>
+    <td>${chipR(r.p*r.i)}<div class="t2">${lbl(RO_P,r.p)} × ${lbl(RO_I,r.i)}</div></td>
+    <td>${roEsc(r.tratamiento)}<div class="t2">${roEsc(r.responsable)}${r.plazo?' · '+roEsc(r.plazo):''}</div></td>
+    <td>${resumenPlan(r.id)}</td>
+    <td>${chipR(r.p_res*r.i_res)}<div class="t2">${lbl(RO_P,r.p_res)} × ${lbl(RO_I,r.i_res)}</div></td>
+    <td>${resumenEf(r.id)}</td>
+    <td style="white-space:nowrap"><button class="secondary sm" onclick="roEditar('R','${r.id}')">✏️</button> <button class="secondary sm" onclick="roAccion(null,'${r.id}')">+ Acción</button></td></tr>`).join('') || '<tr><td colspan="10" class="ro-hint">Sin riesgos para el filtro elegido.</td></tr>';
+}
+function renderOport(){
+  document.getElementById('ro-tb-o').innerHTML = RO.oport.map(o=>`<tr>
+    <td><b>${o.id}</b></td><td>${roEsc(o.proceso)}</td>
+    <td><div class="t1">${roEsc(o.oportunidad)}</div><div class="t2"><b>Efecto:</b> ${roEsc(o.efecto)||'—'}</div></td>
+    <td>${origenTxt(o)}</td>
+    <td>${chipO(o.v*o.f)}<div class="t2">${lbl(RO_V,o.v)} × ${lbl(RO_V,o.f)}</div></td>
+    <td>${roEsc(o.beneficio)||'<span class="pill warn">Definir</span>'}</td>
+    <td>${resumenPlan(o.id)}</td><td>${resumenEf(o.id)}</td>
+    <td style="white-space:nowrap"><button class="secondary sm" onclick="roEditar('O','${o.id}')">✏️</button> <button class="secondary sm" onclick="roAccion(null,'${o.id}')">+ Acción</button></td></tr>`).join('');
+}
+window.roFiltrarPlan = ref=>{ roVista('plan'); document.getElementById('af-ref').value = ref; renderPlan(); };
+
+// ── PLAN DE ACCIÓN ──
+function renderPlan(){
+  const fr = document.getElementById('af-ref').value, fe = document.getElementById('af-est').value, fp = document.getElementById('af-resp').value;
+  const rows = RO.acciones.filter(a=>(!fr||a.ref===fr) && (!fe||estadoAcc(a)===fe) && (!fp||a.responsable===fp));
+  document.getElementById('ro-tb-a').innerHTML = rows.map(a=>{ const av = avanceAcc(a), s = segDe(a.id); return `<tr>
+    <td><b>${a.id}</b></td><td><b>${a.ref}</b><div class="t2">${roEsc(refTxt(a.ref).slice(0,60))}</div></td>
+    <td><div class="t1">${roEsc(a.descripcion)}</div>${a.criterio?`<div class="t2"><b>Eficacia:</b> ${roEsc(a.criterio)}</div>`:'<div class="t2" style="color:var(--warn)">Sin criterio de eficacia</div>'}</td>
+    <td>${roEsc(a.proceso)}</td><td>${roEsc(a.responsable)}</td>
+    <td>${a.limite?roF(a.limite):`<span class="pill warn">${roEsc(a.plazo)||'Sin fecha'}</span>`}</td>
+    <td><span class="bar"><i style="width:${av}%"></i></span>${av}%<div class="t2">${s.length?`${s.length} seguimiento(s) · último ${roF(s[s.length-1].fecha)}`:'Sin seguimientos'}</div></td>
+    <td>${pillEst(estadoAcc(a))}</td><td>${pillEf(a)}</td>
+    <td><button class="secondary sm" onclick="roAccion('${a.id}')">Abrir</button></td></tr>`; }).join('') || '<tr><td colspan="10" class="ro-hint">Sin acciones para el filtro elegido.</td></tr>';
+}
+
+// ── EFICACIA ──
+function renderEficacia(){
+  const A = RO.acciones, ev = A.filter(a=>a.eficacia), ef = ev.filter(a=>a.eficacia==='Eficaz').length;
+  const pend = A.filter(a=>!a.eficacia && (estadoAcc(a)==='Terminada' || efVencida(a) || (a.fecha_eval && a.fecha_eval<=roHoy())));
+  document.getElementById('ro-ef-cards').innerHTML = `
+    <div class="sum-card ${!ev.length?'na':ef===ev.length?'ok':'warn'}"><div class="label">% acciones eficaces</div><div class="val">${ev.length?Math.round(ef/ev.length*100)+'%':'—'}</div></div>
+    <div class="sum-card ok"><div class="label">Eficaces</div><div class="val">${ef}</div></div>
+    <div class="sum-card ${ev.length-ef?'bad':'ok'}"><div class="label">No eficaces</div><div class="val">${ev.length-ef}</div></div>
+    <div class="sum-card ${pend.length?'warn':'ok'}"><div class="label">Para evaluar ahora</div><div class="val">${pend.length}</div></div>`;
+  const ord = A.filter(a=>!a.eficacia).sort((a,b)=>(efVencida(b)-efVencida(a)) || String(a.fecha_eval||'9').localeCompare(String(b.fecha_eval||'9')));
+  document.getElementById('ro-tb-ef').innerHTML = ord.map(a=>`<tr><td><b>${a.id}</b></td><td>${a.ref}</td><td>${roEsc(a.descripcion)}</td><td>${roEsc(a.criterio)||'<span class="pill warn">Definir</span>'}</td><td>${indInfo(a.indicador)||'—'}</td>
+    <td>${a.fecha_eval?roF(a.fecha_eval):'<span class="pill warn">Sin fecha</span>'}</td><td>${pillEst(estadoAcc(a))} ${efVencida(a)?'<span class="pill bad">Vencida</span>':''}</td><td><button class="primary sm" onclick="roAccion('${a.id}', null, true)">Evaluar</button></td></tr>`).join('') || '<tr><td colspan="8" class="ro-hint">No hay evaluaciones pendientes.</td></tr>';
+  document.getElementById('ro-tb-ev').innerHTML = ev.map(a=>`<tr><td><b>${a.id}</b></td><td>${a.ref}</td><td>${roEsc(a.descripcion)}</td><td>${pillEf(a)}</td><td>${roEsc(a.evidencia)}</td>
+    <td>${a.tipo==='Riesgo'&&a.p_post&&a.i_post?chipR(a.p_post*a.i_post):'—'}</td><td>${roEsc(a.evaluo)}<div class="t2">${roF(a.fecha_ef)}</div></td><td><button class="secondary sm" onclick="roAccion('${a.id}')">Abrir</button></td></tr>`).join('') || '<tr><td colspan="8" class="ro-hint">Todavía no hay acciones evaluadas.</td></tr>';
+  const procs = [...new Set(A.map(a=>a.proceso).filter(Boolean))];
+  if (roCharts.proc) roCharts.proc.destroy(); if (roCharts.niv) roCharts.niv.destroy();
+  const c = f=>procs.map(p=>A.filter(a=>a.proceso===p && f(a)).length);
+  roCharts.proc = new Chart(document.getElementById('ro-ch-proc'), {type:'bar', data:{labels:procs, datasets:[{label:'Eficaz',data:c(a=>a.eficacia==='Eficaz'),backgroundColor:'#2E7D5E'},{label:'No eficaz',data:c(a=>a.eficacia==='No eficaz'),backgroundColor:'#C0392B'},{label:'Sin evaluar',data:c(a=>!a.eficacia),backgroundColor:'#D6D6D0'}]}, options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true,beginAtZero:true,ticks:{precision:0}},y:{stacked:true,ticks:{font:{size:10}}}},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}}}});
+  const N = ['Bajo','Moderado','Alto','Extremo'];
+  roCharts.niv = new Chart(document.getElementById('ro-ch-niv'), {type:'bar', data:{labels:N, datasets:[{label:'Inicial',data:N.map(n=>RO.riesgos.filter(r=>nivelR(r.p*r.i)===n).length),backgroundColor:'#BDBDB6'},{label:'Residual',data:N.map(n=>RO.riesgos.filter(r=>nivelR(r.p_res*r.i_res)===n).length),backgroundColor:'#2E7D5E'}]}, options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{precision:0}}},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}}}});
+}
+
+// ── MODAL RIESGO / OPORTUNIDAD ──
+let RO_EDIT = null;
+const opts = (arr, v)=>'<option value="">—</option>'+arr.map(([k,l])=>`<option value="${k}" ${k==v?'selected':''}>${l}</option>`).join('');
+const optsTxt = (arr, v)=>'<option value="">—</option>'+arr.map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('');
+function roEditar(tipo, id){
+  const esR = tipo==='R', lista = esR?RO.riesgos:RO.oport;
+  const x = id ? lista.find(z=>z.id===id) : {id: tipo+(Math.max(0,...lista.map(z=>parseInt(z.id.slice(1))||0))+1)};
+  RO_EDIT = {tipo, id: id||null};
+  document.getElementById('ro-m-ro-t').textContent = (id?'Editar ':'Nuevo ')+(esR?'riesgo':'oportunidad')+' '+x.id;
+  document.getElementById('ro-m-ro-del').style.display = id?'':'none';
+  const f = (k,l,inp,full)=>`<div class="form-group" ${full?'style="grid-column:1/-1"':''}><label>${l}</label>${inp||`<input id="m-${k}" value="${roEsc(x[k])}">`}</div>`;
+  const ta = (k)=>`<textarea id="m-${k}">${roEsc(x[k])}</textarea>`;
+  let h = `<div class="ro-sub">Identificación</div><div class="form-grid">${f('id','N°')}${f('proceso','Proceso',`<input id="m-proceso" list="ro-l-proc" value="${roEsc(x.proceso)}">`)}`;
+  if (esR){
+    h += f('riesgo','Riesgo',ta('riesgo'),1)+f('causa','Causa',ta('causa'))+f('efecto','Efecto',ta('efecto'))+f('control','Control existente',ta('control'),1)+`</div>
+      <div class="ro-sub">Análisis y evaluación (nivel inicial)</div><div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">${f('p','Probabilidad',`<select id="m-p" onchange="roPrev()">${opts(RO_P,x.p)}</select>`)}${f('i','Impacto',`<select id="m-i" onchange="roPrev()">${opts(RO_I,x.i)}</select>`)}<div class="form-group"><label>Nivel</label><div id="m-niv1" style="padding-top:6px"></div></div></div>
+      <div class="ro-sub">Tratamiento</div><div class="form-grid">${f('tratamiento','Tipo de tratamiento',`<select id="m-tratamiento">${optsTxt(RO_TRAT,x.tratamiento)}</select>`)}${f('responsable','Responsable',`<input id="m-responsable" list="ro-l-resp" value="${roEsc(x.responsable)}">`)}${f('control_prop','Control / estrategia propuesta (las acciones concretas se cargan en el Plan de acción)',ta('control_prop'),1)}${f('plazo','Plazo')}${f('status','Status',`<select id="m-status">${optsTxt(RO_STATUS,x.status)}</select>`)}</div>
+      <div class="ro-sub">Reevaluación (nivel residual)</div><div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">${f('p_res','Probabilidad',`<select id="m-p_res" onchange="roPrev()">${opts(RO_P,x.p_res)}</select>`)}${f('i_res','Impacto',`<select id="m-i_res" onchange="roPrev()">${opts(RO_I,x.i_res)}</select>`)}<div class="form-group"><label>Nivel</label><div id="m-niv2" style="padding-top:6px"></div></div></div>`;
+  } else {
+    h += f('oportunidad','Oportunidad',ta('oportunidad'),1)+f('efecto','Efecto',ta('efecto'))+f('beneficio','Beneficio esperado / cómo se mide',ta('beneficio'))+`</div>
+      <div class="ro-sub">Evaluación</div><div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">${f('v','Viabilidad',`<select id="m-v" onchange="roPrev()">${opts(RO_V,x.v)}</select>`)}${f('f','Factibilidad',`<select id="m-f" onchange="roPrev()">${opts(RO_V,x.f)}</select>`)}<div class="form-group"><label>Nivel</label><div id="m-niv1" style="padding-top:6px"></div></div></div>
+      <div class="ro-sub">Tratamiento</div><div class="form-grid">${f('plan','Estrategia / plan propuesto (las acciones concretas se cargan en el Plan de acción)',ta('plan'),1)}${f('responsable','Responsable',`<input id="m-responsable" list="ro-l-resp" value="${roEsc(x.responsable)}">`)}${f('plazo','Plazo')}${f('status','Status',`<select id="m-status">${optsTxt(RO_STATUS,x.status)}</select>`)}</div>`;
+  }
+  h += `<div class="ro-sub">Trazabilidad al contexto (4.1 / 4.2)</div><div class="form-grid">${f('origen','Origen del análisis (FODA, PESTEL, AMOFHIT, auditoría…)')}${f('contexto','Código(s) de contexto')}${f('contexto_desc','Descripción del elemento de contexto',ta('contexto_desc'),1)}${f('parte','Parte interesada relacionada')}</div>`;
+  document.getElementById('ro-m-ro-b').innerHTML = h;
+  roPrev(); document.getElementById('ro-m-ro').classList.add('open');
+}
+window.roPrev = ()=>{
+  const g = id=>{ const e = document.getElementById(id); return e ? +e.value : 0; };
+  if (RO_EDIT.tipo==='R'){ document.getElementById('m-niv1').innerHTML = chipR(g('m-p')*g('m-i')); document.getElementById('m-niv2').innerHTML = chipR(g('m-p_res')*g('m-i_res')); }
+  else document.getElementById('m-niv1').innerHTML = chipO(g('m-v')*g('m-f'));
+};
+function roGuardarRO(){
+  const esR = RO_EDIT.tipo==='R', lista = esR?RO.riesgos:RO.oport;
+  const campos = esR ? ['id','proceso','riesgo','causa','efecto','control','p','i','tratamiento','responsable','control_prop','plazo','status','p_res','i_res','origen','contexto','contexto_desc','parte']
+                     : ['id','proceso','oportunidad','efecto','beneficio','v','f','plan','responsable','plazo','status','origen','contexto','contexto_desc','parte'];
+  const d = {}; campos.forEach(k=>{ const e = document.getElementById('m-'+k); d[k] = e ? e.value.trim() : ''; });
+  ['p','i','p_res','i_res','v','f'].forEach(k=>{ if (k in d) d[k] = d[k]===''?'':+d[k]; });
+  d.id = d.id.toUpperCase();
+  if (!d.id || !(d.riesgo||d.oportunidad)){ alert('Completá el N° y la descripción.'); return; }
+  if (lista.some(z=>z.id===d.id && z.id!==RO_EDIT.id)){ alert('Ya existe ese N°.'); return; }
+  if (RO_EDIT.id){ const x = lista.find(z=>z.id===RO_EDIT.id); if (x.id!==d.id) RO.acciones.forEach(a=>{ if (a.ref===x.id) a.ref = d.id; }); Object.assign(x, d); }
+  else lista.push(d);
+  roCerrar('ro-m-ro'); roPush(); renderRO(); showMsg('ro','Guardado','ok');
+  if (!RO_EDIT.id && confirm('¿Cargar ahora la primera acción del plan para '+d.id+'? (6.1.1 pide planificar las acciones)')) roAccion(null, d.id);
+}
+function roBorrarRO(){
+  const esR = RO_EDIT.tipo==='R', lista = esR?RO.riesgos:RO.oport, n = accDe(RO_EDIT.id).length;
+  if (!confirm(`¿Eliminar ${RO_EDIT.id}${n?` y sus ${n} acciones con su seguimiento`:''}?`)) return;
+  const ids = accDe(RO_EDIT.id).map(a=>a.id);
+  RO.acciones = RO.acciones.filter(a=>a.ref!==RO_EDIT.id); RO.seg = RO.seg.filter(s=>!ids.includes(s.accion_id));
+  lista.splice(lista.findIndex(z=>z.id===RO_EDIT.id),1);
+  roCerrar('ro-m-ro'); roPush(); renderRO();
+}
+
+// ── MODAL ACCIÓN ──
+let RO_SEGTMP = [];
+function roAccion(id, ref, foco){
+  const a = id ? RO.acciones.find(x=>x.id===id) : null;
+  const refs = [...RO.riesgos.map(r=>[r.id, r.id+' · Riesgo · '+r.riesgo.slice(0,70)]), ...RO.oport.map(o=>[o.id, o.id+' · Oportunidad · '+o.oportunidad.slice(0,70)])];
+  document.getElementById('a-ref').innerHTML = refs.map(([k,l])=>`<option value="${k}">${roEsc(l)}</option>`).join('');
+  const r0 = ref || (a&&a.ref) || refs[0][0], base = RO.riesgos.find(x=>x.id===r0) || RO.oport.find(x=>x.id===r0) || {};
+  const nid = 'A'+String(Math.max(0,...RO.acciones.map(x=>parseInt(x.id.slice(1))||0))+1).padStart(2,'0');
+  document.getElementById('ro-m-a-t').textContent = a ? `Acción ${a.id}` : `Nueva acción ${nid}`;
+  document.getElementById('a-id').value = a ? a.id : '';
+  document.getElementById('a-ref').value = r0;
+  const set = (k,v)=>document.getElementById(k).value = v==null?'':v;
+  set('a-proc', a?a.proceso:base.proceso); set('a-desc', a?a.descripcion:''); set('a-resp', a?a.responsable:base.responsable); set('a-rec', a?a.recursos:'');
+  set('a-ini', a?a.inicio:roHoy()); set('a-lim', a?a.limite:''); set('a-crit', a?a.criterio:''); set('a-fev', a?a.fecha_eval:'');
+  document.getElementById('a-plazo').textContent = a&&a.plazo&&!a.limite ? `(matriz: ${a.plazo})` : '';
+  document.getElementById('a-ind').innerHTML = '<option value="">— Ninguno —</option>'+indicadores.map(i=>`<option value="${roEsc(i.nombre)}">${roEsc(i.proceso+' · '+i.nombre)}</option>`).join('');
+  set('a-ind', a?a.indicador:(RO_IND_SUG[r0]||''));
+  set('a-ef', a?a.eficacia:''); set('a-fef', a?(a.fecha_ef||''):''); set('a-evaluo', a?a.evaluo:''); set('a-evid', a?a.evidencia:'');
+  document.getElementById('a-pp').innerHTML = opts(RO_P, a?a.p_post:''); document.getElementById('a-ip').innerHTML = opts(RO_I, a?a.i_post:'');
+  RO_SEGTMP = a ? segDe(a.id).map(s=>({...s})) : [];
+  set('s-fecha', roHoy()); set('s-av',''); set('s-com',''); set('s-quien','');
+  document.getElementById('a-del').style.display = a?'':'none';
+  document.getElementById('a-ref').onchange = roPost;
+  roPintarSeg(); roPost();
+  document.getElementById('ro-m-a').classList.add('open');
+  if (foco) setTimeout(()=>document.getElementById('a-ef').scrollIntoView({behavior:'smooth', block:'center'}), 50);
+}
+window.roAccion = roAccion;
+function roPintarSeg(){
+  document.getElementById('a-seg').innerHTML = RO_SEGTMP.length ? RO_SEGTMP.map((s,i)=>`<div class="ro-seg-row"><span class="d">${roF(s.fecha)}</span><span style="width:60px"><b>${s.avance!==''?s.avance+'%':''}</b></span><span style="flex:1">${roEsc(s.comentario)}</span><span class="t2">${roEsc(s.registro)}</span><button class="danger sm" onclick="RO_SEGTMP.splice(${i},1);roPintarSeg()">✕</button></div>`).join('') : '<div class="ro-hint">Todavía no hay seguimientos registrados.</div>';
+}
+window.roAddSeg = ()=>{
+  const c = document.getElementById('s-com').value.trim(), av = document.getElementById('s-av').value;
+  if (!c && av===''){ alert('Cargá el avance o un comentario.'); return; }
+  RO_SEGTMP.push({id:'S'+Date.now().toString(36), fecha:document.getElementById('s-fecha').value||roHoy(), avance:av===''?'':Math.min(100,Math.max(0,+av)), comentario:c, registro:document.getElementById('s-quien').value.trim()});
+  document.getElementById('s-av').value=''; document.getElementById('s-com').value=''; roPintarSeg();
+};
+window.roPost = ()=>{
+  const ref = document.getElementById('a-ref').value, r = RO.riesgos.find(x=>x.id===ref);
+  document.getElementById('a-post-w').style.display = r ? '' : 'none';
+  const sug = document.getElementById('a-sug');
+  if (r){
+    const pp = +document.getElementById('a-pp').value, ip = +document.getElementById('a-ip').value, ini = r.p*r.i, obj = (r.p_res*r.i_res)||ini;
+    document.getElementById('a-post').innerHTML = pp&&ip ? chipR(pp*ip) : '';
+    sug.innerHTML = `Riesgo <b>${r.id}</b>: nivel inicial ${chipR(ini)} · objetivo residual planificado ${chipR(obj)}.` + (pp&&ip ? (pp*ip<=obj ? ' <b style="color:var(--ok)">La reevaluación alcanza el objetivo → corresponde "Eficaz".</b>' : ' <b style="color:var(--bad)">La reevaluación no alcanza el objetivo → evaluar "No eficaz" y planificar una nueva acción.</b>') : ' Al evaluar la eficacia, reevaluá P × I: el valor se pasa a la matriz como nivel residual.');
+  } else { const o = RO.oport.find(x=>x.id===ref); sug.innerHTML = o ? `Oportunidad <b>${o.id}</b>${o.beneficio?`: beneficio esperado — ${roEsc(o.beneficio)}`:': definí el beneficio esperado en la matriz para poder medir la eficacia.'}` : ''; }
+};
+function roGuardarAccion(){
+  const g = k=>document.getElementById(k).value.trim(), id = g('a-id');
+  const d = {ref:g('a-ref'), proceso:g('a-proc'), descripcion:g('a-desc'), responsable:g('a-resp'), recursos:g('a-rec'), inicio:g('a-ini'), limite:g('a-lim'), criterio:g('a-crit'), indicador:g('a-ind'), fecha_eval:g('a-fev'),
+    eficacia:g('a-ef'), fecha_ef:g('a-fef'), evaluo:g('a-evaluo'), evidencia:g('a-evid'), p_post:g('a-pp')===''?'':+g('a-pp'), i_post:g('a-ip')===''?'':+g('a-ip')};
+  d.tipo = RO.riesgos.some(r=>r.id===d.ref) ? 'Riesgo' : 'Oportunidad';
+  if (!d.descripcion){ alert('Completá la descripción de la acción.'); return; }
+  if (d.eficacia && !d.evidencia){ alert('Para registrar la eficacia cargá la evidencia / conclusión.'); return; }
+  if (d.eficacia && !d.fecha_ef) d.fecha_ef = roHoy();
+  const last = RO_SEGTMP.filter(s=>s.avance!=='').slice(-1)[0];
+  let a;
+  if (id){ a = RO.acciones.find(x=>x.id===id); Object.assign(a, d); }
+  else { a = {id:'A'+String(Math.max(0,...RO.acciones.map(x=>parseInt(x.id.slice(1))||0))+1).padStart(2,'0'), estado:'Pendiente', plazo:'', estrategia:'', avance:'', ...d}; RO.acciones.push(a); }
+  a.avance = last ? last.avance : a.avance;
+  a.estado = d.eficacia || (last && +last.avance>=100) ? 'Terminada' : (last && +last.avance>0) || RO_SEGTMP.length ? 'En proceso' : (a.estado==='Terminada'?'Terminada':a.estado||'Pendiente');
+  RO.seg = RO.seg.filter(s=>s.accion_id!==a.id).concat(RO_SEGTMP.map(s=>({...s, accion_id:a.id})));
+  if (d.tipo==='Riesgo' && d.p_post && d.i_post){ const r = RO.riesgos.find(x=>x.id===d.ref); r.p_res = d.p_post; r.i_res = d.i_post; }
+  const ref = RO.riesgos.find(x=>x.id===d.ref) || RO.oport.find(x=>x.id===d.ref);
+  const acs = accDe(d.ref); if (ref && acs.length && acs.every(x=>x.eficacia==='Eficaz')) ref.status = 'Terminado'; else if (ref && ref.status==='Pendiente' && acs.some(x=>estadoAcc(x)!=='Pendiente')) ref.status = 'En proceso';
+  roCerrar('ro-m-a'); roPush(); renderRO(); showMsg('ro', `Acción ${a.id} guardada`, 'ok');
+  if (d.eficacia==='No eficaz' && confirm(`La acción ${a.id} no fue eficaz. ¿Planificar una nueva acción para ${d.ref}?`)) roAccion(null, d.ref);
+}
+function roBorrarAccion(){
+  const id = document.getElementById('a-id').value; if (!id || !confirm(`¿Eliminar la acción ${id} y su seguimiento?`)) return;
+  RO.acciones = RO.acciones.filter(a=>a.id!==id); RO.seg = RO.seg.filter(s=>s.accion_id!==id);
+  roCerrar('ro-m-a'); roPush(); renderRO();
+}
+function roCerrar(id){ document.getElementById(id).classList.remove('open'); }
+function roImprimir(){ window.print(); }
+
+function roNorm(){
+  const num = v=>v===''||v==null?'':(isNaN(+v)?'':+v);
+  RO.riesgos.forEach(r=>['p','i','p_res','i_res'].forEach(k=>r[k]=num(r[k])));
+  RO.oport.forEach(o=>['v','f'].forEach(k=>o[k]=num(o[k])));
+  RO.acciones.forEach(a=>['p_post','i_post'].forEach(k=>a[k]=num(a[k])));
+  RO.seg.forEach(x=>x.avance=x.avance===''?'':num(x.avance));
+}
+
+function showMsg(scope,text,type){
+  const el=document.getElementById('msg-'+scope);
+  el.textContent=(type==='ok'?'✓ ':'⚠ ')+text;el.className='msg '+type;el.style.display='block';
+  setTimeout(()=>el.style.display='none',3000);
+}
+</script>
+</body>
+</html>
